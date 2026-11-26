@@ -80,7 +80,7 @@ function PharmacistSafetyReportPage() {
   }
 
   return (
-    <section className="space-y-6 px-4 py-6 md:px-8">
+    <section className="space-y-6">
       <main className="space-y-8">
         {/* Header section */}
         <div className="flex flex-wrap justify-between items-end gap-4 border-b border-primary/10 pb-6">
@@ -88,7 +88,7 @@ function PharmacistSafetyReportPage() {
             <p className="font-mono text-sm text-primary font-bold uppercase tracking-wider">
               RX ID: {data?.id}
             </p>
-            <h1 className="text-3xl md:text-4xl font-black leading-tight tracking-tight text-foreground">
+            <h1 className="font-serif text-4xl md:text-5xl leading-none text-foreground">
               Safety analysis report
             </h1>
             <p className="text-sm text-muted">

@@ -2,11 +2,9 @@ import React from 'react';
 
 function Table({ children, className = '' }) {
     return (
-        <div className={`bg-surface rounded-xl border border-border overflow-hidden shadow-sm ${className}`}>
+        <div className={`bg-surface rounded-3xl border border-border/70 overflow-hidden shadow-soft ${className}`}>
             <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm border-collapse">
-                    {children}
-                </table>
+                <table className="w-full text-left text-sm border-collapse">{children}</table>
             </div>
         </div>
     );
@@ -15,23 +13,17 @@ function Table({ children, className = '' }) {
 export function TableHead({ children }) {
     return (
         <thead>
-            <tr className="bg-surface-muted text-muted font-bold border-b border-border text-xs uppercase tracking-wider">
-                {children}
-            </tr>
+            <tr className="text-muted text-[11px] uppercase tracking-[0.12em] border-b border-border/70">{children}</tr>
         </thead>
     );
 }
 
 export function TableBody({ children }) {
-    return <tbody className="divide-y divide-border">{children}</tbody>;
+    return <tbody className="divide-y divide-border/60">{children}</tbody>;
 }
 
 export function TableRow({ children, className = '' }) {
-    return (
-        <tr className={`hover:bg-surface-muted/50 transition-colors ${className}`}>
-            {children}
-        </tr>
-    );
+    return <tr className={`hover:bg-surface-muted transition-colors ${className}`}>{children}</tr>;
 }
 
 export function TableCell({ children, className = '' }) {
@@ -39,7 +31,7 @@ export function TableCell({ children, className = '' }) {
 }
 
 export function TableHeaderCell({ children, className = '' }) {
-    return <th className={`px-6 py-4 font-semibold ${className}`}>{children}</th>;
+    return <th className={`px-6 py-3.5 font-semibold ${className}`}>{children}</th>;
 }
 
 export default Table;

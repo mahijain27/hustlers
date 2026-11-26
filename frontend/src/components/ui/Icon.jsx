@@ -1,53 +1,14 @@
 import React from 'react';
 import {
-    RefreshCcw,
-    Shield,
-    Pill,
-    Database,
-    AlertTriangle,
-    Cross,
-    Stethoscope,
-    User,
-    Mail,
-    Lock,
-    Eye,
-    Bell,
-    LogOut,
-    ShieldPlus,
-    LayoutDashboard,
-    ScanLine,
-    ClipboardCheck,
-    Settings,
-    BellRing,
-    FileText,
-    Users,
-    Search,
-    CheckCircle2,
-    Trash2,
-    Info,
-    Sun,
-    Focus,
-    ShieldCheck,
-    CheckCircle,
-    ChevronRight,
-    Image as ImageIcon,
-    Type,
-    Network,
-    PlusCircle,
-    History,
-    Receipt,
-    Clock,
-    BadgeCheck,
-    AlertCircle,
-    Copy,
-    Flag,
-    Check,
-    Upload,
-    ImagePlus,
-    Camera,
-    Moon
+    RefreshCcw, Shield, Pill, Database, AlertTriangle, Cross, Stethoscope, User, Mail, Lock, Eye,
+    Bell, LogOut, ShieldPlus, LayoutDashboard, ScanLine, ClipboardCheck, Settings, BellRing, FileText,
+    Users, Search, CheckCircle2, Trash2, Info, Sun, Focus, ShieldCheck, CheckCircle, ChevronRight,
+    ChevronLeft, ChevronDown, Image as ImageIcon, Type, Network, PlusCircle, History, Receipt, Clock,
+    BadgeCheck, AlertCircle, Copy, Flag, Check, Upload, ImagePlus, Camera, Moon, Plus, CalendarClock,
+    CalendarDays, Tablets, Heart, Home, BarChart3, MoreVertical, File, ScanText, XCircle,
 } from 'lucide-react';
 
+// Material-style names (used across the pages) mapped to Lucide icons.
 const iconMap = {
     refresh: RefreshCcw,
     shield_moon: Shield,
@@ -65,46 +26,53 @@ const iconMap = {
     health_and_safety: ShieldPlus,
     dashboard: LayoutDashboard,
     qr_code_scanner: ScanLine,
+    document_scanner: ScanText,
     fact_check: ClipboardCheck,
     settings: Settings,
     notifications_active: BellRing,
-    prescriptions: FileText, // approximation
+    prescriptions: FileText,
     group: Users,
     search: Search,
     task_alt: CheckCircle2,
     delete: Trash2,
     info: Info,
     light_mode: Sun,
+    dark_mode: Moon,
     center_focus_strong: Focus,
     security: ShieldCheck,
     check_circle: CheckCircle,
     chevron_right: ChevronRight,
+    chevron_left: ChevronLeft,
+    expand_more: ChevronDown,
     image: ImageIcon,
     font_download: Type,
     description: FileText,
+    insert_drive_file: File,
     hub: Network,
+    add: Plus,
     add_circle: PlusCircle,
     history: History,
     receipt_long: Receipt,
     pending_actions: Clock,
     verified: BadgeCheck,
     notification_important: AlertCircle,
+    error: XCircle,
     content_copy: Copy,
     flag: Flag,
     check: Check,
     upload_file: Upload,
     add_photo_alternate: ImagePlus,
     photo_camera: Camera,
-    dark_mode: Moon,
+    schedule: CalendarClock,
+    calendar_today: CalendarDays,
+    medication: Tablets,
+    favorite: Heart,
+    home: Home,
+    analytics: BarChart3,
+    more_vert: MoreVertical,
 };
 
-export default function Icon({ name, className, size = 24 }) {
-    const LucideIcon = iconMap[name];
-
-    if (!LucideIcon) {
-        console.warn(`Icon "${name}" not found in Icon.jsx map.`);
-        return <span className={`inline-block w-5 h-5 bg-danger/20 rounded ${className}`} title={name} />;
-    }
-
-    return <LucideIcon size={size} className={className} />;
+export default function Icon({ name, className, size = 24, strokeWidth = 1.9 }) {
+    const LucideIcon = iconMap[name] || Info;
+    return <LucideIcon size={size} className={className} strokeWidth={strokeWidth} />;
 }

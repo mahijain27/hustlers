@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import ProcessingStep from '../../components/ui/ProcessingStep.jsx';
 import Icon from '../../components/ui/Icon.jsx';
+import { PrescriptionAnimation } from '../../components/rx/PrescriptionAnimation.jsx';
 
 const mockScanData = {
   recentHistory: [
@@ -94,7 +95,7 @@ function PharmacistScanPrescriptionPage() {
   return (
     <section className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-foreground tracking-tight">Scan prescription</h1>
+        <h1 className="font-serif text-[2.6rem] leading-none text-foreground">Scan prescription</h1>
         <p className="text-sm text-muted">
           Upload handwritten or printed prescriptions for AI‑assisted safety checks.
         </p>
@@ -120,12 +121,13 @@ function PharmacistScanPrescriptionPage() {
             />
 
             {scanState === 'idle' && (
-              <div className="bg-surface rounded-xl border-2 border-dashed border-border p-12 flex flex-col items-center justify-center text-center transition-all hover:border-primary/50 cursor-pointer" onClick={triggerFileInput}>
-                <div className="size-20 bg-primary/10 rounded-full flex items-center justify-center mb-6 shadow-sm shadow-primary/20">
-                  <Icon name="upload_file" size={36} className="text-primary" />
+              <div className="relative overflow-hidden bg-surface rounded-[32px] border-2 border-dashed border-border p-10 flex flex-col items-center justify-center text-center transition-all hover:border-primary/60 hover:bg-mint/30 cursor-pointer" onClick={triggerFileInput}>
+                <div className="relative mb-8 w-60 rx-float" style={{ '--r': '-2deg' }}>
+                  <div className="absolute inset-0 translate-x-3 translate-y-3 rounded-[28px] bg-lilac" />
+                  <PrescriptionAnimation className="relative !shadow-lift" doctor="Your upload" />
                 </div>
                 <div className="max-w-sm">
-                  <h3 className="text-xl font-bold mb-2 text-foreground tracking-tight">
+                  <h3 className="font-serif text-3xl mb-2 text-foreground">
                     Drop your prescription here
                   </h3>
                   <p className="text-sm text-muted mb-8 leading-relaxed">

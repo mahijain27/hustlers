@@ -32,7 +32,7 @@ function DoctorPatientRecordsPage() {
   return (
     <section className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-foreground">Patient records</h1>
+        <h1 className="font-serif text-[2.6rem] leading-none text-foreground">Patient records</h1>
         <p className="text-sm text-muted">
           Browse patients with quick access to risk flags and current medications.
         </p>

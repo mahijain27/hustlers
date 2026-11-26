@@ -2,42 +2,53 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * RxGuard AI — "Calm Clinic" design system
+ * Warm ivory canvas, pine-green ink, a single lime highlight,
+ * and soft pastel tiles (mint / sky / lilac / peach).
+ */
 :root {
-  /* Base colors expressed as RGB for Tailwind opacity support */
-  --color-primary: 236 91 19; /* #ec5b13 */
-  --color-background-light: 248 246 246; /* #f8f6f6 */
-  --color-background-dark: 34 22 16; /* #221610 */
+  --color-primary: 31 111 92;          /* #1F6F5C pine */
+  --color-background-light: 244 242 236; /* #F4F2EC ivory */
+  --color-background-dark: 11 22 21;   /* #0B1615 */
 
-  /* Surface / border / text tokens (light mode) */
   --color-surface: 255 255 255;
-  --color-surface-muted: 248 250 252; /* approx slate-50/100 */
-  --color-border: 226 232 240; /* approx slate-200 */
-  --color-foreground: 15 23 42; /* approx slate-900 */
-  --color-foreground-muted: 100 116 139; /* approx slate-500 */
+  --color-surface-muted: 247 246 241;  /* #F7F6F1 */
+  --color-border: 228 225 215;         /* #E4E1D7 */
+  --color-foreground: 14 42 39;        /* #0E2A27 */
+  --color-foreground-muted: 103 120 116;
 
-  /* Brand accents */
-  --color-deep-purple: 36 15 27; /* #240f1b */
-  --color-accent-pink: 255 139 203; /* #ff8bcb */
+  --color-ink: 14 42 39;               /* deep pine for hero cards */
+  --color-accent: 214 242 110;         /* #D6F26E lime */
+  --color-mint: 221 241 232;
+  --color-sky: 222 235 250;
+  --color-lilac: 236 231 251;
+  --color-peach: 253 233 220;
 
-  /* Semantic status colors */
-  --color-success: 34 197 94; /* #22c55e */
-  --color-danger: 239 68 68; /* #ef4444 */
-  --color-warning: 245 158 11; /* #f59e0b */
-  --color-info: 59 130 246; /* #3b82f6 */
+  --color-success: 34 160 107;
+  --color-danger: 225 72 72;
+  --color-warning: 222 140 20;
+  --color-info: 59 118 220;
 }
 
 html.dark {
-  /* Override a few tokens for dark mode */
-  --color-surface: 15 23 42; /* approx slate-900 */
-  --color-surface-muted: 15 23 42;
-  --color-border: 51 65 85; /* approx slate-700 */
-  --color-foreground: 248 250 252; /* approx slate-50 */
-  --color-foreground-muted: 148 163 184; /* approx slate-400 */
+  --color-primary: 94 196 167;
+  --color-surface: 19 34 33;
+  --color-surface-muted: 25 43 41;
+  --color-border: 40 61 58;
+  --color-foreground: 236 243 240;
+  --color-foreground-muted: 148 168 162;
+  --color-ink: 8 18 17;
+  --color-mint: 28 58 50;
+  --color-sky: 27 45 66;
+  --color-lilac: 43 38 66;
+  --color-peach: 66 44 34;
 }
 
 html {
-  font-family: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+  font-family: Manrope, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 body {
@@ -47,6 +58,127 @@ body {
 
 html.dark body {
   background-color: rgb(var(--color-background-dark));
-  color: rgb(var(--color-foreground));
 }
 
+::selection { background: rgb(var(--color-accent)); color: rgb(14 42 39); }
+
+/* ---------- Canvas ---------- */
+.rx-canvas {
+  background-color: rgb(var(--color-background-light));
+  background-image:
+    radial-gradient(48rem 32rem at 105% -10%, rgb(var(--color-mint) / .9), transparent 60%),
+    radial-gradient(40rem 28rem at -10% 105%, rgb(var(--color-lilac) / .7), transparent 60%);
+}
+html.dark .rx-canvas {
+  background-color: rgb(var(--color-background-dark));
+  background-image:
+    radial-gradient(48rem 32rem at 105% -10%, rgb(31 111 92 / .25), transparent 60%),
+    radial-gradient(40rem 28rem at -10% 105%, rgb(80 60 140 / .18), transparent 60%);
+}
+
+/* Subtle paper grain so flat colours feel printed, not plastic */
+.rx-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .35;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+}
+
+.rx-dots {
+  background-image: radial-gradient(rgb(255 255 255 / .14) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.rx-glass {
+  background: rgb(255 255 255 / .7);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+html.dark .rx-glass { background: rgb(19 34 33 / .72); }
+
+.font-serif-italic { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; }
+
+/* ---------- Motion ---------- */
+@keyframes rx-rise { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+@keyframes rx-float { 0%,100% { transform: translateY(0) rotate(var(--r, 0deg)) } 50% { transform: translateY(-10px) rotate(var(--r, 0deg)) } }
+@keyframes rx-scan { 0% { top: 6%; opacity: 0 } 12% { opacity: 1 } 88% { opacity: 1 } 100% { top: 90%; opacity: 0 } }
+@keyframes rx-ping { 0% { box-shadow: 0 0 0 0 rgb(var(--color-accent) / .7) } 100% { box-shadow: 0 0 0 10px rgb(var(--color-accent) / 0) } }
+
+.rx-rise { animation: rx-rise .6s cubic-bezier(.2,.7,.2,1) both; }
+.rx-float { animation: rx-float 7s ease-in-out infinite; }
+.rx-ping { animation: rx-ping 1.8s ease-out infinite; }
+.rx-scan-line {
+  position: absolute; left: 8%; right: 8%; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgb(var(--color-accent)), transparent);
+  box-shadow: 0 0 16px 3px rgb(var(--color-accent) / .6);
+  animation: rx-scan 3.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rx-rise, .rx-float, .rx-ping, .rx-scan-line { animation: none !important; }
+}
+
+/* ---------- Scrollbar ---------- */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--color-foreground-muted) / .3);
+  border-radius: 999px; border: 3px solid transparent; background-clip: padding-box;
+}
+
+/* ---------- Prescription animations ---------- */
+/* Handwriting: each medicine line "writes" itself left→right, holds, then clears (6s loop) */
+@keyframes rx-write {
+  0%, 4%   { clip-path: inset(0 100% 0 0); }
+  18%, 86% { clip-path: inset(0 0 0 0); }
+  94%, 100% { clip-path: inset(0 0 0 100%); }
+}
+.rx-write { animation: rx-write 6s cubic-bezier(.6,.1,.3,1) infinite; }
+
+/* Pen nib that travels along with the handwriting */
+@keyframes rx-pen {
+  0%, 4%   { left: 0%; opacity: 0; }
+  6%       { opacity: 1; }
+  18%      { left: 100%; opacity: 1; }
+  22%, 100% { left: 100%; opacity: 0; }
+}
+.rx-pen { position: absolute; top: 50%; translate: -2px -70%; animation: rx-pen 6s cubic-bezier(.6,.1,.3,1) infinite; }
+
+/* Verified tick pops in after the scan beam passes */
+@keyframes rx-tick {
+  0%, 30%  { transform: scale(0); opacity: 0; }
+  38%      { transform: scale(1.25); opacity: 1; }
+  44%, 86% { transform: scale(1); opacity: 1; }
+  94%, 100% { transform: scale(0); opacity: 0; }
+}
+.rx-tick { animation: rx-tick 6s ease-out infinite; }
+
+/* Result chips slide up once analysis "finishes" */
+@keyframes rx-result {
+  0%, 52%  { transform: translateY(8px); opacity: 0; }
+  60%, 86% { transform: none; opacity: 1; }
+  94%, 100% { transform: translateY(8px); opacity: 0; }
+}
+.rx-result { animation: rx-result 6s ease-out infinite; }
+
+/* ECG / heartbeat line that keeps drawing */
+@keyframes rx-ecg { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
+.rx-ecg { stroke-dasharray: 260 740; animation: rx-ecg 3.2s linear infinite; }
+
+/* Capsule halves gently open and close */
+@keyframes rx-cap-l { 0%,60%,100% { transform: translateX(0); } 75%,85% { transform: translateX(-7px); } }
+@keyframes rx-cap-r { 0%,60%,100% { transform: translateX(0); } 75%,85% { transform: translateX(7px); } }
+.rx-cap-l { animation: rx-cap-l 5s ease-in-out infinite; }
+.rx-cap-r { animation: rx-cap-r 5s ease-in-out infinite; }
+@keyframes rx-granule { 0%,68% { opacity: 0; transform: translateY(0) } 78% { opacity: 1 } 100% { opacity: 0; transform: translateY(14px) } }
+.rx-granule { animation: rx-granule 5s ease-in infinite; }
+
+/* Pill loader: tilting capsule */
+@keyframes rx-pill-spin { 0% { transform: rotate(-30deg); } 50% { transform: rotate(150deg); } 100% { transform: rotate(330deg); } }
+.rx-pill-spin { animation: rx-pill-spin 1.6s cubic-bezier(.6,0,.3,1) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rx-write, .rx-pen, .rx-tick, .rx-result, .rx-ecg, .rx-cap-l, .rx-cap-r, .rx-granule, .rx-pill-spin { animation: none !important; }
+}

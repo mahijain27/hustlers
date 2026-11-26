@@ -269,9 +269,9 @@ function PharmacistAuditLogPage() {
   }
 
   return (
-    <section className="space-y-6 px-4 py-6 md:px-8">
+    <section className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-foreground">Pharmacist audit log</h1>
+        <h1 className="font-serif text-[2.6rem] leading-none text-foreground">Pharmacist audit log</h1>
         <p className="text-sm text-muted">
           Traceable history of high‑risk prescriptions, overrides, and approvals.
         </p>

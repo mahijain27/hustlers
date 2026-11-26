@@ -32,7 +32,7 @@ function PatientPrescriptionHistoryPage() {
   return (
     <section className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-foreground">Prescription history</h1>
+        <h1 className="font-serif text-[2.6rem] leading-none text-foreground">Prescription history</h1>
         <p className="text-sm text-muted">
           Download and review your historical records.
         </p>

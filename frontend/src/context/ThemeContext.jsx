@@ -7,10 +7,8 @@ export function ThemeProvider({ children }) {
     if (typeof window === 'undefined') return 'light';
     const stored = window.localStorage.getItem('rxguard-theme');
     if (stored === 'light' || stored === 'dark') return stored;
-    return window.matchMedia &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light';
+    // Default to the light "Calm Clinic" theme; users can still switch to dark.
+    return 'light';
   });
 
   useEffect(() => {

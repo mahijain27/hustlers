@@ -1,18 +1,21 @@
 import React from 'react';
 
 const levelStyles = {
-  high: 'bg-danger/10 text-danger border border-danger/20',
-  medium: 'bg-warning/10 text-warning border border-warning/20',
-  low: 'bg-success/10 text-success border border-success/20',
+  high: 'bg-peach text-danger',
+  medium: 'bg-[#FBF1D6] text-warning dark:bg-[#3d3318]',
+  low: 'bg-mint text-success',
 };
 
-function RiskBadge({ level = 'high', children, className = '' }) {
-  const base =
-    'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider uppercase';
-  const variant = levelStyles[level] ?? levelStyles.high;
+const dot = { high: 'bg-danger', medium: 'bg-warning', low: 'bg-success' };
 
-  return <span className={`${base} ${variant} ${className}`}>{children}</span>;
+function RiskBadge({ level = 'high', children, className = '' }) {
+  const variant = levelStyles[level] ?? levelStyles.high;
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide ${variant} ${className}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${dot[level] ?? dot.high}`} />
+      {children}
+    </span>
+  );
 }
 
 export default RiskBadge;
-

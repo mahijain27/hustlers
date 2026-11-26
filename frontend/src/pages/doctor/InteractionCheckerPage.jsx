@@ -55,7 +55,7 @@ function DoctorInteractionCheckerPage() {
   return (
     <section className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-foreground tracking-tight">Drug‑drug interaction checker</h1>
+        <h1 className="font-serif text-[2.6rem] leading-none text-foreground">Drug‑drug interaction checker</h1>
         <p className="text-sm text-muted">
           Compare medications and review AI‑assisted clinical summaries before prescribing.
         </p>

@@ -8,6 +8,8 @@ import Card from '../../components/ui/Card.jsx';
 import StatCard from '../../components/ui/StatCard.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Icon from '../../components/ui/Icon.jsx';
+import HeroBanner, { HeroButton } from '../../components/ui/HeroBanner.jsx';
+import { Plus, CalendarClock } from 'lucide-react';
 
 const mockPatientData = {
   stats: {
@@ -47,95 +49,97 @@ function PatientDashboardPage() {
     );
   } else {
     content = (
-      <div className="space-y-8">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <header className="space-y-1">
-            <h1 className="text-2xl font-bold text-foreground">Welcome to RxGuard AI</h1>
-            <p className="text-sm text-muted">
-              Track your medications, upcoming doses, and safety alerts.
-            </p>
-          </header>
-          <Button variant="primary" icon="add" onClick={() => navigate(ROUTES.PATIENT.PRESCRIPTIONS)}>
-            Add Medication
-          </Button>
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 xl:grid-cols-[1.6fr_1fr] gap-6">
+          <HeroBanner
+            eyebrow="Your health today"
+            subtitle="You're on track — 96% of doses taken this month. Your next dose is at 8:00 PM."
+          >
+            <HeroButton icon={Plus} onClick={() => navigate(ROUTES.PATIENT.PRESCRIPTIONS)}>Add medication</HeroButton>
+            <HeroButton variant="ghost" icon={CalendarClock} onClick={() => navigate(ROUTES.PATIENT.SCHEDULE)}>My schedule</HeroButton>
+          </HeroBanner>
+
+          {/* Adherence ring */}
+          <div className="rounded-[36px] bg-surface border border-border/70 shadow-soft p-6 flex flex-col items-center justify-center text-center">
+            <div className="relative w-40 h-40">
+              <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90" aria-hidden="true">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="rgb(var(--color-mint))" strokeWidth="14" />
+                <circle cx="60" cy="60" r="50" fill="none" stroke="rgb(var(--color-primary))" strokeWidth="14" strokeLinecap="round"
+                  strokeDasharray={`${2 * Math.PI * 50 * 0.96} ${2 * Math.PI * 50}`} />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="font-serif text-5xl leading-none text-foreground">{data.stats.adherence.value}</span>
+                <span className="text-[11px] text-muted mt-1">adherence</span>
+              </div>
+            </div>
+            <p className="mt-4 text-sm font-bold text-foreground">{data.stats.adherence.trend} streak</p>
+            <p className="text-xs text-muted">Keep it going this week</p>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          <StatCard
-            icon="pill"
-            label="Active Medications"
-            value={data.stats.activeMeds.value}
-            chipLabel={data.stats.activeMeds.trend}
-            tone="primary"
-          />
-          <StatCard
-            icon="check_circle"
-            label="Adherence Rate"
-            value={data.stats.adherence.value}
-            chipLabel={data.stats.adherence.trend}
-            tone="success"
-          />
-          <StatCard
-            icon="schedule"
-            label="Next Dose"
-            value={data.stats.nextDose.value}
-            chipLabel={data.stats.nextDose.trend}
-            tone="warning"
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <StatCard icon="pill" label="Active medications" value={data.stats.activeMeds.value} chipLabel={data.stats.activeMeds.trend} tone="primary" />
+          <StatCard icon="check_circle" label="Adherence rate" value={data.stats.adherence.value} chipLabel={data.stats.adherence.trend} tone="lilac" />
+          <StatCard icon="schedule" label="Next dose" value={data.stats.nextDose.value} chipLabel={data.stats.nextDose.trend} tone="info" />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <Card noPadding className="flex flex-col">
-            <div className="flex items-center justify-between p-6 border-b border-border bg-surface-muted">
-              <h3 className="font-bold text-foreground flew items-center gap-2">
-                <Icon name="medication" size={20} className="text-primary inline mr-2" />
-                Current Prescriptions
-              </h3>
+        <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-6">
+          <Card noPadding className="!rounded-[32px] flex flex-col">
+            <div className="flex items-end justify-between px-6 pt-6 pb-4">
+              <div>
+                <h3 className="font-serif text-3xl text-foreground leading-none">Current prescriptions</h3>
+                <p className="text-sm text-muted mt-1.5">What you're taking right now</p>
+              </div>
             </div>
-            <div className="divide-y divide-border">
-              {data.medications.map((med) => (
-                <div key={med.name} className="p-6 flex items-center gap-4 hover:bg-surface-muted/50 transition-colors">
-                  <div className="size-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <Icon name={med.icon} size={24} />
+            <div className="px-3 pb-3 space-y-2">
+              {data.medications.map((med, i) => {
+                const tint = ['bg-mint text-primary', 'bg-sky text-info', 'bg-peach text-danger'][i % 3];
+                const pct = Math.min(100, Math.round((med.remaining / 30) * 100));
+                return (
+                  <div key={med.name} className="p-3 rounded-3xl flex items-center gap-4 hover:bg-surface-muted transition-colors">
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${tint}`}>
+                      <Icon name={med.icon} size={22} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-bold text-foreground">{med.name} <span className="font-medium text-muted">· {med.dosage}</span></h4>
+                      <p className="text-sm text-muted">{med.frequency}</p>
+                      <div className="mt-2 h-1.5 rounded-full bg-surface-muted overflow-hidden">
+                        <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-serif text-3xl leading-none text-foreground">{med.remaining}</p>
+                      <p className="text-[10px] text-muted uppercase tracking-[0.14em] font-semibold mt-1">left</p>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <h4 className="font-bold text-foreground">{med.name}</h4>
-                    <p className="text-sm text-muted">{med.dosage} • {med.frequency}</p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-sm font-bold text-foreground">{med.remaining}</p>
-                    <p className="text-xs text-muted uppercase tracking-wider font-semibold">pills left</p>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
-            <div className="p-4 border-t border-border mt-auto">
-              <Button variant="secondary" className="w-full">View Full History</Button>
+            <div className="p-4 pt-2 mt-auto">
+              <Button variant="secondary" className="w-full" onClick={() => navigate(ROUTES.PATIENT.PRESCRIPTIONS)}>View full history</Button>
             </div>
           </Card>
 
-          <Card className="bg-success/5 border-success/20 flex flex-col justify-center items-center text-center p-12">
-            <div className="size-20 bg-success text-white rounded-full flex items-center justify-center shadow-lg shadow-success/20 mb-6">
-              <Icon name="shield_moon" size={40} />
+          <div className="relative overflow-hidden rounded-[32px] bg-mint p-8 flex flex-col items-center justify-center text-center">
+            <svg className="absolute -left-12 -bottom-12 w-56 h-56 text-white/60 dark:text-white/5" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <circle cx="50" cy="50" r="30" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+            <div className="relative w-20 h-20 rounded-[28px] bg-ink text-accent flex items-center justify-center mb-6 rotate-[-6deg] shadow-lift">
+              <Icon name="security" size={36} />
             </div>
-            <h3 className="text-xl font-bold text-foreground mb-2">No Safety Alerts</h3>
-            <p className="text-muted text-sm leading-relaxed max-w-sm mb-6">
-              Your current medication regimen has been scanned by RxGuard AI. No negative drug-drug interactions detected.
+            <h3 className="relative font-serif text-4xl leading-none text-foreground">All clear</h3>
+            <p className="relative text-foreground/60 text-sm leading-relaxed max-w-xs mt-3 mb-6">
+              RxGuard checked your current medicines together. No harmful drug interactions were found.
             </p>
-            <Button variant="primary" icon="history">
-              View Safety Report
-            </Button>
-          </Card>
+            <Button variant="primary" icon="history" className="relative">View safety report</Button>
+          </div>
         </div>
       </div>
     );
   }
 
-  return (
-    <section className="px-4 py-6 md:px-8">
-      {content}
-    </section>
-  );
+  return <section>{content}</section>;
 }
 
 export default PatientDashboardPage;

@@ -4,23 +4,18 @@ import Icon from '../ui/Icon.jsx';
 
 function EmptyState({ title = 'No data yet', description, actionLabel, onAction }) {
   return (
-    <div className="flex items-center justify-center py-12">
+    <div className="flex items-center justify-center py-16">
       <div className="max-w-md w-full text-center">
-        <div className="flex justify-center mb-4">
-          <div className="w-16 h-16 bg-surface-muted rounded-full flex items-center justify-center text-muted">
-            <Icon name="info" size={32} />
+        <div className="relative mx-auto mb-6 w-20 h-20">
+          <div className="absolute inset-0 rounded-[28px] bg-mint rotate-6" />
+          <div className="absolute inset-0 rounded-[28px] bg-surface border border-border/70 shadow-soft flex items-center justify-center text-primary">
+            <Icon name="pill" size={30} />
           </div>
         </div>
-        <h2 className="text-lg font-bold text-foreground mb-2 tracking-tight">{title}</h2>
+        <h2 className="font-serif text-3xl text-foreground mb-2">{title}</h2>
         {description && <p className="text-sm text-muted mb-6 leading-relaxed">{description}</p>}
         {onAction && actionLabel && (
-          <Button
-            variant="primary"
-            onClick={onAction}
-            className="mt-2"
-          >
-            {actionLabel}
-          </Button>
+          <Button variant="primary" onClick={onAction}>{actionLabel}</Button>
         )}
       </div>
     </div>
@@ -28,4 +23,3 @@ function EmptyState({ title = 'No data yet', description, actionLabel, onAction 
 }
 
 export default EmptyState;
-
