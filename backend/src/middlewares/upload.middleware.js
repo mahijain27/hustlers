@@ -4,7 +4,8 @@ import path from 'path';
 // Define Storage Strategy
 const storage = multer.diskStorage({
     destination(req, file, cb) {
-        cb(null, 'uploads/');
+        // Vercel's filesystem is read-only except /tmp
+        cb(null, process.env.VERCEL ? '/tmp' : 'uploads/');
     },
     filename(req, file, cb) {
         cb(
