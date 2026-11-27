@@ -4,6 +4,8 @@ import { Menu, X, ShieldPlus, Sparkles } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import Icon from '../components/ui/Icon.jsx';
+import NotificationBell from '../components/shell/NotificationBell.jsx';
+import GlobalSearch from '../components/shell/GlobalSearch.jsx';
 
 /**
  * Shared portal shell used by the Pharmacist, Doctor and Patient layouts.
@@ -11,7 +13,7 @@ import Icon from '../components/ui/Icon.jsx';
  *
  * nav: [{ to, label, icon }]
  */
-function AppShell({ portal, nav, searchPlaceholder = 'Search…', tip }) {
+function AppShell({ portal, nav, searchPlaceholder = 'Search…', tip, settingsPath }) {
   const { theme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
@@ -102,7 +104,7 @@ function AppShell({ portal, nav, searchPlaceholder = 'Search…', tip }) {
       )}
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="shrink-0 px-4 lg:px-8 pt-4">
+        <header className="relative z-30 shrink-0 px-4 lg:px-8 pt-4">
           <div className="rx-glass rounded-full border border-white/80 dark:border-white/10 shadow-soft h-16 flex items-center gap-3 pl-3 pr-2 lg:pl-5">
             <button
               type="button"
@@ -112,16 +114,7 @@ function AppShell({ portal, nav, searchPlaceholder = 'Search…', tip }) {
             >
               {open ? <X size={18} /> : <Menu size={18} />}
             </button>
-            <div className="relative flex-1 max-w-md">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted pointer-events-none">
-                <Icon name="search" size={16} />
-              </span>
-              <input
-                type="text"
-                placeholder={searchPlaceholder}
-                className="w-full pl-11 pr-4 py-2.5 bg-surface-muted border border-transparent rounded-full text-sm text-foreground placeholder:text-muted/80 focus:outline-none focus:border-primary/40 focus:ring-4 focus:ring-primary/10 transition-all"
-              />
-            </div>
+            <GlobalSearch placeholder={searchPlaceholder} />
             <div className="ml-auto flex items-center gap-1.5">
               <button
                 type="button"
@@ -131,15 +124,12 @@ function AppShell({ portal, nav, searchPlaceholder = 'Search…', tip }) {
               >
                 <Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} size={18} />
               </button>
-              <button
-                type="button"
-                className="relative w-10 h-10 rounded-full text-muted hover:text-foreground hover:bg-surface-muted flex items-center justify-center transition-colors"
-                aria-label="Notifications"
+              <NotificationBell />
+              <NavLink
+                to={settingsPath}
+                title="Profile & settings"
+                className="hidden sm:flex items-center gap-3 pl-2 pr-1.5 py-1.5 ml-1 rounded-full bg-surface border border-border/70 hover:border-foreground/20 transition-colors"
               >
-                <Icon name="notifications" size={18} />
-                <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-danger ring-2 ring-surface" />
-              </button>
-              <div className="hidden sm:flex items-center gap-3 pl-2 pr-1.5 py-1.5 ml-1 rounded-full bg-surface border border-border/70">
                 <div className="w-9 h-9 rounded-full bg-accent text-ink text-sm font-bold flex items-center justify-center">
                   {initials}
                 </div>
@@ -147,7 +137,7 @@ function AppShell({ portal, nav, searchPlaceholder = 'Search…', tip }) {
                   <p className="text-sm font-bold">{name}</p>
                   <p className="text-[11px] text-muted capitalize">{user?.role || 'member'}</p>
                 </div>
-              </div>
+              </NavLink>
             </div>
           </div>
         </header>

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../services/api.js';
-import { ROUTES } from '../../constants/routes.js';
 import LoadingState from '../../components/shared/LoadingState.jsx';
 import ErrorState from '../../components/shared/ErrorState.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -9,6 +8,9 @@ import Card from '../../components/ui/Card.jsx';
 import RiskBadge from '../../components/ui/RiskBadge.jsx';
 import Icon from '../../components/ui/Icon.jsx';
 import { shortId, riskLabel, formatDate } from '../../utils/rx.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { dashboardPath, scanPath } from '../../utils/roleRoutes.js';
+import EditMedicines from '../../components/rx/EditMedicines.jsx';
 
 const sevStyle = {
   High: { wrap: 'bg-peach', chip: 'bg-danger text-white', icon: 'text-danger' },
@@ -22,18 +24,27 @@ const verdict = {
   low: { title: 'No significant interactions', body: 'RxGuard found no high or moderate risk between the medicines it read.', cls: 'bg-mint text-foreground', icon: 'check_circle', iconCls: 'text-primary' },
 };
 
+const patientVerdict = {
+  high: { ...verdict.high, title: 'Check with your doctor first', body: 'Some of these medicines can be risky together. Please confirm with your doctor or pharmacist before taking them.' },
+  medium: { ...verdict.medium, title: 'Take with care', body: 'There is a moderate interaction. Ask your pharmacist how to space or take these medicines.' },
+  low: { ...verdict.low, title: 'No risky combinations found', body: 'RxGuard found no high or moderate risk between the medicines it read.' },
+};
+
 function PharmacistSafetyReportPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isPatient = user?.role === 'patient';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [r, setR] = useState(null);
   const [saving, setSaving] = useState(null);
   const [note, setNote] = useState('');
   const [showText, setShowText] = useState(false);
+  const [editing, setEditing] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
+  const load = async ({ quiet = false } = {}) => {
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       const res = await api.getPrescriptionReport(id);
@@ -56,6 +67,7 @@ function PharmacistSafetyReportPage() {
     try {
       const res = await api.reviewPrescription(id, decision, note);
       setR((prev) => ({ ...prev, reviewStatus: res.item.reviewStatus, reviewNote: note, reviewedAt: new Date().toISOString() }));
+      window.dispatchEvent(new Event('rxguard:data-changed'));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -67,23 +79,27 @@ function PharmacistSafetyReportPage() {
   if (error && !r) return <ErrorState title="Report unavailable" message={error} onRetry={load} />;
   if (!r) return null;
 
-  const v = verdict[r.riskLevel] || verdict.low;
+  const v = isPatient ? patientVerdict[r.riskLevel] || patientVerdict.low : verdict[r.riskLevel] || verdict.low;
+  const canReview = !isPatient && r.isOwner;
   const meds = r.medicines || [];
   const ix = r.interactions || [];
   const reviewed = ['approved', 'rejected'].includes(r.reviewStatus);
+  const canEdit = r.isOwner;
+  const aiOnly = (r.aiMedicines || []).filter((n) => !meds.some((m) => m.name.toLowerCase() === n.toLowerCase()));
 
   return (
     <section className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <button type="button" onClick={() => navigate(ROUTES.PHARMACIST.DASHBOARD)} className="text-sm font-semibold text-muted hover:text-foreground inline-flex items-center gap-1">
+          <button type="button" onClick={() => navigate(dashboardPath(user?.role))} className="text-sm font-semibold text-muted hover:text-foreground inline-flex items-center gap-1">
             <Icon name="chevron_left" size={16} /> Dashboard
           </button>
           <p className="mt-3 font-mono text-xs text-primary font-bold uppercase tracking-wider">{shortId(r._id)} · {r.patientName}</p>
           <h1 className="font-serif text-4xl md:text-5xl leading-none text-foreground mt-1">Safety analysis report</h1>
           <p className="text-sm text-muted mt-2">
-            Scanned {formatDate(r.createdAt)} · {r.ocrMethod || 'EasyOCR'}
+            {r.source === 'written' ? `Written by ${r.uploadedByName || 'doctor'}` : `Scanned${r.uploadedByName ? ` by ${r.uploadedByName}` : ''}`} · {formatDate(r.createdAt)}
+            {r.source !== 'written' && ` · ${r.ocrMethod || 'EasyOCR'}`}
             {r.processingMs ? ` · ${(r.processingMs / 1000).toFixed(1)}s` : ''}
           </p>
         </div>
@@ -106,6 +122,13 @@ function PharmacistSafetyReportPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: image + OCR */}
         <div className="lg:col-span-5 space-y-6">
+          {r.doctorNotes && (
+            <Card className="!rounded-[32px]">
+              <h3 className="font-bold text-foreground">Doctor's notes</h3>
+              <p className="mt-2 text-sm text-muted whitespace-pre-wrap">{r.doctorNotes}</p>
+            </Card>
+          )}
+          {r.source !== 'written' && (
           <Card noPadding className="!rounded-[32px]">
             <div className="px-6 pt-5 pb-3 flex items-center justify-between">
               <h3 className="font-bold text-foreground">Scanned prescription</h3>
@@ -137,18 +160,50 @@ function PharmacistSafetyReportPage() {
               )}
             </div>
           </Card>
+          )}
+          {r.source === 'written' && !r.doctorNotes && (
+            <Card className="!rounded-[32px] text-sm text-muted">Typed prescription — no scanned image.</Card>
+          )}
         </div>
 
         {/* Right: medicines, interactions, review */}
         <div className="lg:col-span-7 space-y-6">
-          <Card className="!rounded-[32px]">
-            <div className="flex items-end justify-between mb-4">
-              <h3 className="font-serif text-3xl leading-none text-foreground">Medicines found</h3>
-              <span className="text-xs font-bold text-muted">{meds.length} verified</span>
+          <Card className="!rounded-[32px] !overflow-visible">
+            <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+              <h3 className="font-serif text-3xl leading-none text-foreground">{editing ? 'Edit medicines' : 'Medicines found'}</h3>
+              {!editing && (
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-bold text-muted">{meds.length} verified</span>
+                  {canEdit && (
+                    <Button variant="secondary" icon="edit" className="!py-1.5 !px-3 !text-xs" onClick={() => setEditing(true)}>
+                      Edit medicines
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
-            {meds.length === 0 ? (
+            {!editing && r.editedAt && (
+              <div className="mb-4 rounded-2xl bg-sky/60 dark:bg-white/5 px-4 py-3 text-xs text-foreground/80" data-testid="edited-note">
+                <span className="font-bold">Corrected by {r.editedByName || 'staff'}</span> · {formatDate(r.editedAt)}
+                {r.source !== 'written' && (
+                  <> · AI originally read: {(r.aiMedicines || []).length ? r.aiMedicines.join(', ') : 'no medicines'}
+                    {aiOnly.length > 0 && <> (removed: {aiOnly.join(', ')})</>}</>
+                )}
+              </div>
+            )}
+            {editing ? (
+              <EditMedicines
+                prescriptionId={r._id}
+                medicines={meds}
+                onCancel={() => setEditing(false)}
+                onSaved={async () => {
+                  setEditing(false);
+                  await load({ quiet: true });
+                }}
+              />
+            ) : meds.length === 0 ? (
               <div className="rounded-2xl bg-surface-muted p-5 text-sm text-muted">
-                No known medicines were recognised. Try a sharper, well-lit photo, or check the OCR text on the left.
+                No known medicines were recognised. Handwriting is hard for the AI — {canEdit ? 'use “Edit medicines” to add them, or try' : 'try'} a sharper, well-lit photo.
               </div>
             ) : (
               <div className="space-y-2">
@@ -163,7 +218,7 @@ function PharmacistSafetyReportPage() {
                         {m.dosage && <span className="font-medium text-muted"> · {m.dosage}</span>}
                       </p>
                       <p className="text-xs text-muted mt-0.5">
-                        {m.category}
+                        {m.category || 'Medicine'}
                         {m.detectedAs && m.detectedAs.toLowerCase() !== m.name.toLowerCase() && (
                           <> · read as “{m.detectedAs}”</>
                         )}
@@ -172,6 +227,7 @@ function PharmacistSafetyReportPage() {
                         {m.frequency && <span className="text-[11px] font-semibold rounded-full bg-surface-muted px-2 py-0.5 text-foreground/70">{m.frequency}</span>}
                         {m.duration && <span className="text-[11px] font-semibold rounded-full bg-surface-muted px-2 py-0.5 text-foreground/70">{m.duration}</span>}
                         {m.sideEffects && <span className="text-[11px] rounded-full bg-surface-muted px-2 py-0.5 text-muted">Side effects: {m.sideEffects}</span>}
+                        {String(m.source || '').startsWith('Added by') && <span className="text-[11px] font-bold rounded-full bg-sky text-info px-2 py-0.5">{m.source}</span>}
                         {m.approved === false && <span className="text-[11px] font-bold rounded-full bg-peach text-danger px-2 py-0.5">Not approved / withdrawn</span>}
                       </div>
                     </div>
@@ -209,6 +265,7 @@ function PharmacistSafetyReportPage() {
           </Card>
 
           {/* Review */}
+          {canReview ? (
           <Card className="!rounded-[32px]">
             <div className="flex items-center justify-between gap-3">
               <h3 className="font-bold text-foreground">Pharmacist decision</h3>
@@ -236,7 +293,7 @@ function PharmacistSafetyReportPage() {
               {reviewed && (
                 <Button variant="ghost" disabled={!!saving} onClick={() => decide('pending')}>Undo</Button>
               )}
-              <Button variant="secondary" icon="qr_code_scanner" className="ml-auto" onClick={() => navigate(ROUTES.PHARMACIST.SCAN)}>
+              <Button variant="secondary" icon="qr_code_scanner" className="ml-auto" onClick={() => navigate(scanPath(user?.role))}>
                 Scan another
               </Button>
             </div>
@@ -244,6 +301,18 @@ function PharmacistSafetyReportPage() {
               RxGuard is a decision-support tool built on a limited drug database. Always use professional judgement.
             </p>
           </Card>
+          ) : (
+            <Card className="!rounded-[32px] flex flex-wrap items-center gap-3 justify-between">
+              <p className="text-sm text-muted">
+                {isPatient
+                  ? 'RxGuard is a safety helper, not a doctor. Never stop or change a medicine without asking your doctor.'
+                  : `Review status: ${r.reviewStatus}${r.uploadedByName ? ` · handled by ${r.uploadedByName}` : ''}`}
+              </p>
+              <Button variant="secondary" icon="qr_code_scanner" onClick={() => navigate(scanPath(user?.role))}>
+                {isPatient ? 'Check another' : 'Scan another'}
+              </Button>
+            </Card>
+          )}
         </div>
       </div>
     </section>

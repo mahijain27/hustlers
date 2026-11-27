@@ -58,14 +58,29 @@ export const api = {
     uploadPrescription: (formData) => fetchApi('/api/prescriptions/upload', { method: 'POST', body: formData }),
     getPrescriptionStatus: (id) => fetchApi(`/api/prescriptions/${id}/status`, { method: 'GET' }),
     getPrescriptionReport: (id) => fetchApi(`/api/prescriptions/${id}/report`, { method: 'GET' }),
-    listPrescriptions: (limit = 20) => fetchApi(`/api/prescriptions?limit=${limit}`, { method: 'GET' }),
+    listPrescriptions: (limit = 20, patient) =>
+        fetchApi(`/api/prescriptions?limit=${limit}${patient ? `&patient=${encodeURIComponent(patient)}` : ''}`, { method: 'GET' }),
+    searchPrescriptions: (q) => fetchApi(`/api/prescriptions/search?q=${encodeURIComponent(q)}`, { method: 'GET' }),
+    listPatients: () => fetchApi('/api/prescriptions/patients', { method: 'GET' }),
+    writePrescription: (data) => fetchApi('/api/prescriptions/write', { method: 'POST', body: JSON.stringify(data) }),
     getPrescriptionStats: () => fetchApi('/api/prescriptions/stats', { method: 'GET' }),
     reviewPrescription: (id, decision, note) =>
         fetchApi(`/api/prescriptions/${id}/review`, { method: 'PATCH', body: JSON.stringify({ decision, note }) }),
+    editMedicines: (id, medicines) =>
+        fetchApi(`/api/prescriptions/${id}/medicines`, { method: 'PATCH', body: JSON.stringify({ medicines }) }),
     getEngineStatus: () => fetchApi('/api/prescriptions/engine', { method: 'GET' }),
 
     // Drugs
     checkInteractions: (drugs) => fetchApi('/api/drugs/check', { method: 'POST', body: JSON.stringify({ drugs }) }),
+    searchDrugs: (q, limit = 8) => fetchApi(`/api/drugs/search?q=${encodeURIComponent(q)}&limit=${limit}`, { method: 'GET' }),
+
+    // Me (patient portal, notifications, profile)
+    getMe: () => fetchApi('/api/auth/me', { method: 'GET' }),
+    updateMe: (data) => fetchApi('/api/auth/me', { method: 'PATCH', body: JSON.stringify(data) }),
+    getNotifications: () => fetchApi(`/api/me/notifications?tz=${-new Date().getTimezoneOffset()}`, { method: 'GET' }),
+    getPatientOverview: () => fetchApi(`/api/me/overview?tz=${-new Date().getTimezoneOffset()}`, { method: 'GET' }),
+    markDose: (data) =>
+        fetchApi('/api/me/doses', { method: 'POST', body: JSON.stringify({ ...data, tz: -new Date().getTimezoneOffset() }) }),
 
     // Health
     checkHealth: () => fetchApi('/api/health', { method: 'GET' })

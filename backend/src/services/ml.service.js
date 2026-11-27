@@ -1,5 +1,4 @@
 import fs from 'fs/promises';
-import path from 'path';
 import logger from '../utils/logger.js';
 
 /**
@@ -48,10 +47,12 @@ async function call(pathname, init, timeoutMs) {
 /** Run OCR -> NER -> correction -> validation -> interactions on an uploaded image. */
 export async function analyzePrescriptionImage(filePath, mimetype = 'image/jpeg') {
     const buf = await fs.readFile(filePath);
-    const form = new FormData();
-    form.append('image', new Blob([buf], { type: mimetype }), path.basename(filePath));
     const started = Date.now();
-    const result = await call('/analyze', { method: 'POST', body: form, headers: headers() }, 55000);
+    const result = await call(
+        '/analyze',
+        { method: 'POST', body: buf, headers: { ...headers(), 'Content-Type': mimetype || 'application/octet-stream' } },
+        55000
+    );
     logger.info(`ML analyze finished in ${Date.now() - started}ms (${result.medicines?.length ?? 0} medicines)`);
     return result;
 }
@@ -63,6 +64,11 @@ export async function checkDrugList(drugs) {
         { method: 'POST', body: JSON.stringify({ drugs }), headers: { ...headers(), 'Content-Type': 'application/json' } },
         30000
     );
+}
+
+/** Brand + generic name suggestions for the interaction checker / prescription form. */
+export async function searchMedicines(q, limit = 8) {
+    return call(`/search?q=${encodeURIComponent(q)}&limit=${limit}`, { method: 'GET', headers: headers() }, 15000);
 }
 
 /** Cheap ping used to wake a sleeping Space. */

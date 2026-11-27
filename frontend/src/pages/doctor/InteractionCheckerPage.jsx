@@ -6,6 +6,7 @@ import Card from '../../components/ui/Card.jsx';
 import RiskBadge from '../../components/ui/RiskBadge.jsx';
 import Icon from '../../components/ui/Icon.jsx';
 import { api } from '../../services/api.js';
+import MedicineSearch from '../../components/rx/MedicineSearch.jsx';
 
 const COMMON_DRUGS = ['Warfarin', 'Aspirin', 'Clopidogrel', 'Paracetamol', 'Ibuprofen', 'Metformin', 'Atorvastatin', 'Pantoprazole', 'Azithromycin', 'Sildenafil'];
 
@@ -21,16 +22,7 @@ function DoctorInteractionCheckerPage() {
     setInteractionResult(null); // Reset on change
   };
 
-  const [custom, setCustom] = useState('');
   const [error, setError] = useState(null);
-
-  const addCustom = (e) => {
-    e.preventDefault();
-    const name = custom.trim();
-    if (name && !selectedDrugs.includes(name)) setSelectedDrugs((p) => [...p, name]);
-    setCustom('');
-    setInteractionResult(null);
-  };
 
   const handleCheck = async () => {
     if (selectedDrugs.length < 2) return;
@@ -65,10 +57,10 @@ function DoctorInteractionCheckerPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Drug Selection Panel */}
-        <Card className="lg:col-span-1 space-y-6">
+        <Card className="lg:col-span-1 space-y-6 !overflow-visible">
           <div>
-            <h3 className="text-lg font-bold text-foreground">Select Drugs</h3>
-            <p className="text-sm text-muted mt-1">Choose at least two medications to analyze.</p>
+            <h3 className="text-lg font-bold text-foreground">Select medicines</h3>
+            <p className="text-sm text-muted mt-1">Search 2.5 lakh Indian brands and 1,700 generics, or tap a common one. Pick at least two.</p>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -89,15 +81,13 @@ function DoctorInteractionCheckerPage() {
             })}
           </div>
 
-          <form onSubmit={addCustom} className="flex gap-2">
-            <input
-              value={custom}
-              onChange={(e) => setCustom(e.target.value)}
-              placeholder="Add another medicine…"
-              className="flex-1 px-4 py-2 rounded-full border border-border bg-surface-muted text-sm text-foreground focus:outline-none focus:ring-4 focus:ring-primary/15"
-            />
-            <Button type="submit" variant="secondary" size="sm" icon="add">Add</Button>
-          </form>
+          <MedicineSearch
+            onPick={(item) => {
+              if (!selectedDrugs.includes(item.label)) setSelectedDrugs((p) => [...p, item.label]);
+              setInteractionResult(null);
+            }}
+            placeholder="Search any medicine or brand…"
+          />
           {error && <p className="text-xs text-danger">{error}</p>}
 
           <div className="pt-4 border-t border-border">

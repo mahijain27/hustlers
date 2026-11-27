@@ -5,7 +5,7 @@ import {
     Users, Search, CheckCircle2, Trash2, Info, Sun, Focus, ShieldCheck, CheckCircle, ChevronRight,
     ChevronLeft, ChevronDown, Image as ImageIcon, Type, Network, PlusCircle, History, Receipt, Clock,
     BadgeCheck, AlertCircle, Copy, Flag, Check, Upload, ImagePlus, Camera, Moon, Plus, CalendarClock,
-    CalendarDays, Tablets, Heart, Home, BarChart3, MoreVertical, File, ScanText, XCircle,
+    CalendarDays, Tablets, Heart, Home, BarChart3, MoreVertical, File, ScanText, XCircle, Pencil,
 } from 'lucide-react';
 
 // Material-style names (used across the pages) mapped to Lucide icons.
@@ -50,6 +50,7 @@ const iconMap = {
     insert_drive_file: File,
     hub: Network,
     add: Plus,
+    edit: Pencil,
     add_circle: PlusCircle,
     history: History,
     receipt_long: Receipt,

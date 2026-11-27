@@ -14,6 +14,7 @@ function PharmacistLayout() {
     <AppShell
       portal="Pharmacist Portal"
       nav={nav}
+      settingsPath={ROUTES.PHARMACIST.SETTINGS}
       searchPlaceholder="Search prescriptions, patients, logs…"
       tip={{ title: 'Scan smarter', text: 'Hold the prescription flat in good light for the best OCR accuracy.' }}
     />

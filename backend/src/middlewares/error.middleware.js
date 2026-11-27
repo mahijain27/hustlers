@@ -2,6 +2,12 @@ import logger from '../utils/logger.js';
 
 export const errorHandler = (err, req, res, next) => {
     let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+
+    // Multer upload limits (e.g. file too large) are client errors
+    if (err.name === 'MulterError') {
+        statusCode = 400;
+        err.message = err.code === 'LIMIT_FILE_SIZE' ? 'Image is too large (max 10 MB)' : err.message;
+    }
     let message = err.message;
 
     // Handle Mongoose cast error (bad object ID)

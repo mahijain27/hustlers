@@ -15,7 +15,8 @@ const generateToken = (id) => {
 // @access  Public
 export const registerUser = async (req, res, next) => {
     try {
-        const { firstName, lastName, email, password, role } = req.body;
+        const { firstName, lastName, password, role } = req.body;
+        const email = String(req.body.email || '').trim().toLowerCase();
 
         if (!firstName || !lastName || !email || !password || !role) {
             res.status(400);
@@ -62,9 +63,10 @@ export const registerUser = async (req, res, next) => {
 // @access  Public
 export const loginUser = async (req, res, next) => {
     try {
-        const { email, password } = req.body;
+        const { password } = req.body;
+        const email = String(req.body.email || '').trim().toLowerCase();
 
-        // Check for user email
+        // Check for user email (stored lowercase)
         const user = await User.findOne({ email }).select('+password');
 
         if (user && (await user.matchPassword(password))) {
@@ -139,6 +141,33 @@ export const googleAuth = async (req, res, next) => {
             role: user.role,
             token: generateToken(user._id),
         });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// @desc    Current user profile
+// @route   GET /api/auth/me
+export const getMe = async (req, res) => {
+    const u = req.user;
+    res.status(200).json({ _id: u._id, firstName: u.firstName, lastName: u.lastName, email: u.email, role: u.role });
+};
+
+// @desc    Update name
+// @route   PATCH /api/auth/me   { firstName, lastName }
+export const updateMe = async (req, res, next) => {
+    try {
+        const firstName = String(req.body.firstName || '').trim();
+        const lastName = String(req.body.lastName || '').trim();
+        if (!firstName || !lastName) {
+            res.status(400);
+            throw new Error('First and last name are required');
+        }
+        req.user.firstName = firstName;
+        req.user.lastName = lastName;
+        await req.user.save();
+        const u = req.user;
+        res.status(200).json({ _id: u._id, firstName: u.firstName, lastName: u.lastName, email: u.email, role: u.role });
     } catch (error) {
         next(error);
     }

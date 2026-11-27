@@ -1,42 +1,35 @@
-import multer from 'multer';
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
+import multer from 'multer';
 
-// Define Storage Strategy
+// Vercel's filesystem is read-only except /tmp; locally use ./uploads (created if missing)
+const UPLOAD_DIR = process.env.VERCEL ? os.tmpdir() : path.resolve('uploads');
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
 const storage = multer.diskStorage({
     destination(req, file, cb) {
-        // Vercel's filesystem is read-only except /tmp
-        cb(null, process.env.VERCEL ? '/tmp' : 'uploads/');
+        cb(null, UPLOAD_DIR);
     },
     filename(req, file, cb) {
-        cb(
-            null,
-            `${file.fieldname}-${Date.now()}${path.extname(file.originalname)}`
-        );
+        cb(null, `${file.fieldname}-${Date.now()}${path.extname(file.originalname)}`);
     },
 });
 
-// File validation filter checking extended mimetypes
-const checkFileType = (file, cb) => {
-    const filetypes = /jpg|jpeg|png/;
-    const extname = filetypes.test(
-        path.extname(file.originalname).toLowerCase()
-    );
-    const mimetype = filetypes.test(file.mimetype);
-
-    if (extname && mimetype) {
-        return cb(null, true);
-    } else {
-        cb(new Error('Images only! (jpg, jpeg, png)'));
-    }
+// Accept JPG/PNG only. A rejected file is skipped (not thrown) so the request body is
+// still read to the end; the controller then answers with a clean 400.
+const fileFilter = (req, file, cb) => {
+    const okExt = /\.(jpe?g|png)$/i.test(file.originalname);
+    const okType = /^image\/(jpe?g|png)$/i.test(file.mimetype);
+    if (okExt && okType) return cb(null, true);
+    req.fileValidationError = 'Images only (JPG or PNG)';
+    return cb(null, false);
 };
 
-// Initiate Middleware
 export const upload = multer({
     storage,
     limits: {
-        fileSize: process.env.MAX_FILE_SIZE ? parseInt(process.env.MAX_FILE_SIZE) : 5000000 // default 5MB
+        fileSize: process.env.MAX_FILE_SIZE ? parseInt(process.env.MAX_FILE_SIZE, 10) : 10 * 1024 * 1024,
     },
-    fileFilter: function (req, file, cb) {
-        checkFileType(file, cb);
-    },
+    fileFilter,
 });

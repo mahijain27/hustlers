@@ -13,9 +13,26 @@ const prescriptionSchema = new mongoose.Schema(
             required: true,
             index: true,
         },
+        // Optional link to the patient's RxGuard account (shows in the patient portal)
+        patientEmail: {
+            type: String,
+            trim: true,
+            lowercase: true,
+            default: null,
+            index: true,
+        },
+        // 'scan' = photo read by the ML pipeline, 'written' = typed by a doctor
+        source: {
+            type: String,
+            enum: ['scan', 'written'],
+            default: 'scan',
+        },
+        uploadedByRole: { type: String, default: null },
+        uploadedByName: { type: String, default: null },
+        doctorNotes: { type: String, default: null },
         imagePath: {
             type: String,
-            required: [true, 'Please provide an image path'],
+            default: null,
         },
         extractedDrugs: {
             type: [String],
@@ -58,6 +75,10 @@ const prescriptionSchema = new mongoose.Schema(
         },
         reviewNote: { type: String, default: null },
         reviewedAt: { type: Date, default: null },
+        // Human-in-the-loop correction of the AI's medicine list
+        editedAt: { type: Date, default: null },
+        editedByName: { type: String, default: null },
+        aiMedicines: { type: [String], default: undefined }, // what the AI found before the first edit
         fhir: {
             type: mongoose.Schema.Types.Mixed,
             default: null,

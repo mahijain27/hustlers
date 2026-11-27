@@ -12,6 +12,9 @@ export const ROUTES = {
         BASE: '/doctor',
         DASHBOARD: '/doctor/dashboard',
         PATIENTS: '/doctor/patients',
+        PRESCRIBE: '/doctor/prescribe',
+        SCAN: '/doctor/scan',
+        REPORT: '/doctor/report/:id',
         CHECKER: '/doctor/checker',
         SETTINGS: '/doctor/settings'
     },
@@ -19,6 +22,9 @@ export const ROUTES = {
         BASE: '/patient',
         DASHBOARD: '/patient/dashboard',
         SCHEDULE: '/patient/schedule',
-        PRESCRIPTIONS: '/patient/prescriptions'
+        PRESCRIPTIONS: '/patient/prescriptions',
+        SCAN: '/patient/scan',
+        REPORT: '/patient/report/:id',
+        SETTINGS: '/patient/settings'
     }
 };

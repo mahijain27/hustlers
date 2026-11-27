@@ -64,3 +64,7 @@ Diclofenac,Ibuprofen,Moderate,0.65,NSAID + NSAID - Increased GI bleeding risk
 Aspirin,Diclofenac,Moderate,0.62,NSAID + NSAID - Increased GI bleeding risk
 Paracetamol,Ibuprofen,Low,0.15,Commonly combined - Safe at normal doses
 Amoxicillin,Clavulanic Acid,Low,0.05,Standard combination (Augmentin)
+Sildenafil,Isosorbide Dinitrate,High,0.95,PDE5 inhibitor + nitrate - Severe drop in blood pressure
+Tadalafil,Nitroglycerin,High,0.95,PDE5 inhibitor + nitrate - Severe drop in blood pressure
+Tadalafil,Isosorbide Mononitrate,High,0.95,PDE5 inhibitor + nitrate - Severe drop in blood pressure
+Tadalafil,Isosorbide Dinitrate,High,0.95,PDE5 inhibitor + nitrate - Severe drop in blood pressure

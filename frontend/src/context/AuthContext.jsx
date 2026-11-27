@@ -24,6 +24,14 @@ export function AuthProvider({ children }) {
     setUser(userData);
   };
 
+  const updateUser = (patch) => {
+    setUser((prev) => {
+      const next = { ...prev, ...patch };
+      localStorage.setItem('rxguard_user', JSON.stringify(next));
+      return next;
+    });
+  };
+
   const logout = () => {
     localStorage.removeItem('rxguard_token');
     localStorage.removeItem('rxguard_role');
@@ -32,7 +40,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loginUserContext, logout }}>
+    <AuthContext.Provider value={{ user, loginUserContext, updateUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -18,6 +18,7 @@ import DoctorPatientRecordsPage from './pages/doctor/PatientRecordsPage.jsx';
 import PatientDashboardPage from './pages/patient/DashboardPage.jsx';
 import PatientMedicationSchedulePage from './pages/patient/MedicationSchedulePage.jsx';
 import PatientPrescriptionHistoryPage from './pages/patient/PrescriptionHistoryPage.jsx';
+import WritePrescriptionPage from './pages/doctor/WritePrescriptionPage.jsx';
 
 import PharmacistLayout from './layout/PharmacistLayout.jsx';
 import DoctorLayout from './layout/DoctorLayout.jsx';
@@ -62,6 +63,9 @@ function App() {
             <Route path={ROUTES.DOCTOR.PATIENTS.replace(ROUTES.DOCTOR.BASE + '/', '')} element={<DoctorPatientRecordsPage />} />
             <Route path={ROUTES.DOCTOR.CHECKER.replace(ROUTES.DOCTOR.BASE + '/', '')} element={<DoctorInteractionCheckerPage />} />
             <Route path={ROUTES.DOCTOR.SETTINGS.replace(ROUTES.DOCTOR.BASE + '/', '')} element={<SystemSettingsPage />} />
+            <Route path={ROUTES.DOCTOR.PRESCRIBE.replace(ROUTES.DOCTOR.BASE + '/', '')} element={<WritePrescriptionPage />} />
+            <Route path={ROUTES.DOCTOR.SCAN.replace(ROUTES.DOCTOR.BASE + '/', '')} element={<PharmacistScanPrescriptionPage />} />
+            <Route path={ROUTES.DOCTOR.REPORT.replace(ROUTES.DOCTOR.BASE + '/', '')} element={<PharmacistSafetyReportPage />} />
           </Route>
 
           {/* Patient */}
@@ -77,6 +81,9 @@ function App() {
             <Route path={ROUTES.PATIENT.DASHBOARD.replace(ROUTES.PATIENT.BASE + '/', '')} element={<PatientDashboardPage />} />
             <Route path={ROUTES.PATIENT.SCHEDULE.replace(ROUTES.PATIENT.BASE + '/', '')} element={<PatientMedicationSchedulePage />} />
             <Route path={ROUTES.PATIENT.PRESCRIPTIONS.replace(ROUTES.PATIENT.BASE + '/', '')} element={<PatientPrescriptionHistoryPage />} />
+            <Route path={ROUTES.PATIENT.SCAN.replace(ROUTES.PATIENT.BASE + '/', '')} element={<PharmacistScanPrescriptionPage />} />
+            <Route path={ROUTES.PATIENT.REPORT.replace(ROUTES.PATIENT.BASE + '/', '')} element={<PharmacistSafetyReportPage />} />
+            <Route path={ROUTES.PATIENT.SETTINGS.replace(ROUTES.PATIENT.BASE + '/', '')} element={<SystemSettingsPage />} />
           </Route>
 
           {/* Fallback */}

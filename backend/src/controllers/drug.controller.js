@@ -1,4 +1,4 @@
-import { checkDrugList, MlServiceError } from '../services/ml.service.js';
+import { checkDrugList, searchMedicines, MlServiceError } from '../services/ml.service.js';
 
 // @desc    Check drug interactions with the ML service (DB lookup + XGBoost)
 // @route   POST /api/drugs/check   { drugs: ["Warfarin", "Aspirin"] }
@@ -15,6 +15,20 @@ export const verifyInteractions = async (req, res, next) => {
         if (error instanceof MlServiceError) {
             res.status(503);
         }
+        next(error);
+    }
+};
+
+// @desc    Medicine name suggestions (generics + 2.5 lakh Indian brands)
+// @route   GET /api/drugs/search?q=pan
+export const searchDrugs = async (req, res, next) => {
+    try {
+        const q = String(req.query.q || '').trim();
+        if (q.length < 2) return res.status(200).json({ success: true, results: [] });
+        const data = await searchMedicines(q, Math.min(parseInt(req.query.limit, 10) || 8, 20));
+        res.status(200).json({ success: true, results: data.results || [] });
+    } catch (error) {
+        if (error instanceof MlServiceError) res.status(503);
         next(error);
     }
 };

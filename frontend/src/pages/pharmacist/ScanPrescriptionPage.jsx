@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../services/api.js';
 import { shortId, formatDate } from '../../utils/rx.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { reportPath } from '../../utils/roleRoutes.js';
 import { ROUTES } from '../../constants/routes.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -36,7 +38,10 @@ function PharmacistScanPrescriptionPage() {
   const [scanState, setScanState] = useState('idle'); // idle, selected, analyzing
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
-  const [patientName, setPatientName] = useState('');
+  const { user } = useAuth();
+  const isPatient = user?.role === 'patient';
+  const [patientName, setPatientName] = useState(isPatient ? [user?.firstName, user?.lastName].filter(Boolean).join(' ') : '');
+  const [patientEmail, setPatientEmail] = useState('');
   const [uploadError, setUploadError] = useState(null);
   const [elapsed, setElapsed] = useState(0);
   const [history, setHistory] = useState([]);
@@ -82,10 +87,12 @@ function PharmacistScanPrescriptionPage() {
       const formData = new FormData();
       formData.append('image', small);
       formData.append('patientName', patientName.trim());
+      if (patientEmail.trim()) formData.append('patientEmail', patientEmail.trim());
 
       const res = await api.uploadPrescription(formData);
       if (res.status === 'analyzed') {
-        navigate(ROUTES.PHARMACIST.SAFETY_REPORT.replace(':id', res.prescriptionId));
+        window.dispatchEvent(new Event('rxguard:data-changed'));
+        navigate(reportPath(user?.role, res.prescriptionId));
         return;
       }
       throw new Error(res.errorMessage || 'Analysis failed. Please try again.');
@@ -102,7 +109,10 @@ function PharmacistScanPrescriptionPage() {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl(null);
     setUploadError(null);
-    setPatientName('');
+    if (!isPatient) {
+      setPatientName('');
+      setPatientEmail('');
+    }
   };
 
   const stageIdx = STAGES.reduce((acc, st, i) => (elapsed >= st.at ? i : acc), 0);
@@ -113,9 +123,11 @@ function PharmacistScanPrescriptionPage() {
   return (
     <section className="space-y-6">
       <header className="space-y-1">
-        <h1 className="font-serif text-[2.6rem] leading-none text-foreground">Scan prescription</h1>
+        <h1 className="font-serif text-[2.6rem] leading-none text-foreground">{isPatient ? 'Check a prescription' : 'Scan prescription'}</h1>
         <p className="text-sm text-muted">
-          Upload handwritten or printed prescriptions for AI‑assisted safety checks.
+          {isPatient
+            ? 'Upload a photo of your prescription. RxGuard lists the medicines and warns you about risky combinations.'
+            : 'Upload a prescription photo for an AI‑assisted safety check. Works best on printed or clearly written prescriptions.'}
         </p>
       </header>
 
@@ -156,7 +168,7 @@ function PharmacistScanPrescriptionPage() {
                     Drop your prescription here
                   </h3>
                   <p className="text-sm text-muted mb-8 leading-relaxed">
-                    Printed or handwritten prescriptions as a JPG or PNG photo.
+                    JPG or PNG photo. Printed and neatly written prescriptions read best.
                   </p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-4">
@@ -192,16 +204,30 @@ function PharmacistScanPrescriptionPage() {
                 </div>
 
                 {/* Dynamically entered patient name as required by API, showing simple input */}
-                {scanState === 'selected' && (
-                  <div className="mb-4">
-                    <label className="block text-foreground text-sm font-bold mb-2">Patient Name (Required)</label>
-                    <input
-                      type="text"
-                      value={patientName}
-                      placeholder="e.g. Ramesh Kumar"
-                      onChange={(e) => setPatientName(e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl border border-border bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                    />
+                {scanState === 'selected' && !isPatient && (
+                  <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="patientName" className="block text-foreground text-sm font-bold mb-2">Patient name (required)</label>
+                      <input
+                        id="patientName"
+                        type="text"
+                        value={patientName}
+                        placeholder="e.g. Ramesh Kumar"
+                        onChange={(e) => setPatientName(e.target.value)}
+                        className="w-full px-4 py-3 rounded-2xl border border-border bg-surface text-foreground focus:outline-none focus:ring-4 focus:ring-primary/15"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="patientEmail" className="block text-foreground text-sm font-bold mb-2">Patient email (optional)</label>
+                      <input
+                        id="patientEmail"
+                        type="email"
+                        value={patientEmail}
+                        placeholder="Shows it in the patient's RxGuard app"
+                        onChange={(e) => setPatientEmail(e.target.value)}
+                        className="w-full px-4 py-3 rounded-2xl border border-border bg-surface text-foreground focus:outline-none focus:ring-4 focus:ring-primary/15"
+                      />
+                    </div>
                   </div>
                 )}
 
@@ -212,7 +238,7 @@ function PharmacistScanPrescriptionPage() {
                     ) : (
                       <div className="w-full h-full bg-surface-muted flex flex-col justify-center items-center text-muted">
                         <Icon name="image" size={48} className="opacity-20" />
-                        <span className="font-semibold opacity-50 mt-2">No Preview Available</span>
+                        <span className="font-semibold opacity-50 mt-2">No preview available</span>
                       </div>
                     )}
                   </div>
@@ -261,6 +287,12 @@ function PharmacistScanPrescriptionPage() {
                     Hold the camera steady and keep the entire page within the frame.
                   </p>
                 </li>
+                <li className="flex gap-3">
+                  <Icon name="info" size={20} className="text-warning shrink-0" />
+                  <p className="leading-snug font-medium">
+                    Printed prescriptions read best. Handwriting is read line by line with a handwriting model, but very rough writing can still be missed. Check the list on the report and use “Edit medicines” to correct it.
+                  </p>
+                </li>
               </ul>
             </Card>
 
@@ -280,7 +312,7 @@ function PharmacistScanPrescriptionPage() {
                       type="button"
                       key={item.id}
                       disabled={!ok}
-                      onClick={() => navigate(ROUTES.PHARMACIST.SAFETY_REPORT.replace(':id', item.id))}
+                      onClick={() => navigate(reportPath(user?.role, item.id))}
                       className="w-full text-left p-4 hover:bg-surface-muted transition-colors flex items-center gap-4 disabled:opacity-60 disabled:cursor-default"
                     >
                       <div className={`size-10 rounded-lg flex items-center justify-center ${!ok ? 'bg-danger/10 text-danger' : risky ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success'}`}>
