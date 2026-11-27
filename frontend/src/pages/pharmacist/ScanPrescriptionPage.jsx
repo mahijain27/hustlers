@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../services/api.js';
-import { usePrescriptionPolling } from '../../hooks/usePrescriptionPolling.js';
+import { shortId, formatDate } from '../../utils/rx.js';
 import { ROUTES } from '../../constants/routes.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -9,27 +9,53 @@ import ProcessingStep from '../../components/ui/ProcessingStep.jsx';
 import Icon from '../../components/ui/Icon.jsx';
 import { PrescriptionAnimation } from '../../components/rx/PrescriptionAnimation.jsx';
 
-const mockScanData = {
-  recentHistory: [
-    { label: 'Amoxicillin 500mg', id: '#RX-2942', when: '2h ago', tone: 'success' },
-    { label: 'Lisinopril + Warfarin', id: '#RX-2810', when: 'Yesterday', tone: 'warning' },
-    { label: 'Ibuprofen 800mg', id: '#RX-2751', when: '3 days ago', tone: 'success' },
-  ],
-};
+const STAGES = [
+  { key: 'upload', label: 'Upload', icon: 'upload', at: 0 },
+  { key: 'ocr', label: 'OCR text', icon: 'font_download', at: 2 },
+  { key: 'ner', label: 'Medicines', icon: 'pill', at: 6 },
+  { key: 'ix', label: 'Interactions', icon: 'hub', at: 10 },
+  { key: 'report', label: 'Report', icon: 'description', at: 14 },
+];
+
+/** Shrink big phone photos before upload (Vercel accepts max ~4.5 MB per request). */
+async function compressImage(file, maxSide = 1800, quality = 0.85) {
+  if (!file.type.startsWith('image/')) return file;
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) return file;
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  if (scale === 1 && file.size < 1.4 * 1024 * 1024) return file;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', quality));
+  return blob ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+}
 
 function PharmacistScanPrescriptionPage() {
-  const [data] = useState(mockScanData);
   const [scanState, setScanState] = useState('idle'); // idle, selected, analyzing
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [patientName, setPatientName] = useState('');
-  const [prescriptionId, setPrescriptionId] = useState(null);
   const [uploadError, setUploadError] = useState(null);
+  const [elapsed, setElapsed] = useState(0);
+  const [history, setHistory] = useState([]);
+  const [engine, setEngine] = useState(null);
 
   const navigate = useNavigate();
 
-  // Polling hook manages redirect and error handling once ID is known
-  const { status, error: pollingError } = usePrescriptionPolling(prescriptionId);
+  useEffect(() => {
+    api.listPrescriptions(5).then((r) => setHistory(r.items || [])).catch(() => {});
+    // Wake the free AI server while the user picks a photo
+    api.getEngineStatus().then(setEngine).catch(() => setEngine({ online: false }));
+  }, []);
+
+  useEffect(() => {
+    if (scanState !== 'analyzing') return undefined;
+    setElapsed(0);
+    const t = setInterval(() => setElapsed((e) => e + 1), 1000);
+    return () => clearInterval(t);
+  }, [scanState]);
 
   const handleSelectFile = (e) => {
     if (e.target.files && e.target.files[0]) {
@@ -38,9 +64,6 @@ function PharmacistScanPrescriptionPage() {
       setPreviewUrl(URL.createObjectURL(file));
       setScanState('selected');
       setUploadError(null);
-      // Generate a mock safe dummy patient name if one isn't provided via input 
-      // (Since we require one dynamically, typically there would be an input field, but we will auto-fill for frictionless UX)
-      if (!patientName) setPatientName('John Doe');
     }
   };
 
@@ -49,26 +72,27 @@ function PharmacistScanPrescriptionPage() {
   };
 
   const handleAnalyze = async () => {
-    if (!selectedFile) return;
+    if (!selectedFile || !patientName.trim()) return;
 
     setScanState('analyzing');
     setUploadError(null);
 
-    const formData = new FormData();
-    formData.append('image', selectedFile);
-    formData.append('patientName', patientName);
-
     try {
+      const small = await compressImage(selectedFile);
+      const formData = new FormData();
+      formData.append('image', small);
+      formData.append('patientName', patientName.trim());
+
       const res = await api.uploadPrescription(formData);
-      // Wait for 202 accepted and ID
-      if (res.success) {
-        setPrescriptionId(res.prescriptionId); // Triggers the usePrescriptionPolling hook
-      } else {
-        throw new Error('Upload failed but no error thrown');
+      if (res.status === 'analyzed') {
+        navigate(ROUTES.PHARMACIST.SAFETY_REPORT.replace(':id', res.prescriptionId));
+        return;
       }
+      throw new Error(res.errorMessage || 'Analysis failed. Please try again.');
     } catch (err) {
-      setUploadError(err.message || 'Failed to upload prescription');
-      setScanState('selected'); // Revert
+      setUploadError(err.message || 'Failed to analyse prescription');
+      setScanState('selected');
+      api.getEngineStatus().then(setEngine).catch(() => {});
     }
   };
 
@@ -77,20 +101,14 @@ function PharmacistScanPrescriptionPage() {
     setSelectedFile(null);
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl(null);
-    setPrescriptionId(null);
     setUploadError(null);
     setPatientName('');
   };
 
-  // Convert polling status into UI progress percentages
-  const getProgress = () => {
-    if (status === 'uploaded') return 25;
-    if (status === 'processing') return 60;
-    if (status === 'analyzed') return 100;
-    return 10;
-  };
-
-  const progress = getProgress();
+  const stageIdx = STAGES.reduce((acc, st, i) => (elapsed >= st.at ? i : acc), 0);
+  const progress = Math.min(95, Math.round(8 + elapsed * 6));
+  const pollingError = null;
+  const status = STAGES[stageIdx].label;
 
   return (
     <section className="space-y-6">
@@ -104,6 +122,13 @@ function PharmacistScanPrescriptionPage() {
       <div className="space-y-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-8 space-y-6">
+
+            {engine && !engine.online && (
+              <div className="bg-peach text-foreground p-4 rounded-2xl text-sm font-medium flex items-start gap-2">
+                <Icon name="info" size={16} className="mt-0.5 shrink-0 text-danger" />
+                The free AI server is asleep and is waking up now. Your first scan may take up to a minute.
+              </div>
+            )}
 
             {/* Error alerts */}
             {(uploadError || pollingError) && (
@@ -131,8 +156,7 @@ function PharmacistScanPrescriptionPage() {
                     Drop your prescription here
                   </h3>
                   <p className="text-sm text-muted mb-8 leading-relaxed">
-                    Support for printed and handwritten prescriptions in JPG, PNG or PDF
-                    format.
+                    Printed or handwritten prescriptions as a JPG or PNG photo.
                   </p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-4">
@@ -174,6 +198,7 @@ function PharmacistScanPrescriptionPage() {
                     <input
                       type="text"
                       value={patientName}
+                      placeholder="e.g. Ramesh Kumar"
                       onChange={(e) => setPatientName(e.target.value)}
                       className="w-full px-4 py-3 rounded-xl border border-border bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                     />
@@ -244,36 +269,41 @@ function PharmacistScanPrescriptionPage() {
                 <h3 className="font-bold text-foreground tracking-tight">Recent history</h3>
               </div>
               <div className="divide-y divide-border">
-                {data.recentHistory.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-4 hover:bg-surface-muted transition-colors cursor-pointer flex items-center gap-4"
-                  >
-                    <div
-                      className={`size-10 rounded-lg flex items-center justify-center ${item.tone === 'success'
-                        ? 'bg-success/10 text-success'
-                        : 'bg-warning/10 text-warning'
-                        }`}
+                {history.length === 0 && (
+                  <p className="p-4 text-sm text-muted">No scans yet.</p>
+                )}
+                {history.map((item) => {
+                  const ok = item.status === 'analyzed';
+                  const risky = ok && item.riskLevel !== 'low';
+                  return (
+                    <button
+                      type="button"
+                      key={item.id}
+                      disabled={!ok}
+                      onClick={() => navigate(ROUTES.PHARMACIST.SAFETY_REPORT.replace(':id', item.id))}
+                      className="w-full text-left p-4 hover:bg-surface-muted transition-colors flex items-center gap-4 disabled:opacity-60 disabled:cursor-default"
                     >
-                      <Icon name={item.tone === 'success' ? 'check_circle' : 'warning'} size={20} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold truncate text-foreground">
-                        {item.label}
-                      </p>
-                      <p className="text-xs text-muted font-medium mt-0.5">
-                        {item.id} • {item.when}
-                      </p>
-                    </div>
-                  </div>
-                ))}
+                      <div className={`size-10 rounded-lg flex items-center justify-center ${!ok ? 'bg-danger/10 text-danger' : risky ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success'}`}>
+                        <Icon name={!ok ? 'error' : risky ? 'warning' : 'check_circle'} size={20} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-bold truncate text-foreground">
+                          {item.patientName} · {ok ? item.medicines?.join(', ') || 'No medicines found' : 'Failed'}
+                        </p>
+                        <p className="text-xs text-muted font-medium mt-0.5">
+                          {shortId(item.id)} • {formatDate(item.createdAt)}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </Card>
           </div>
         </div>
 
         {scanState === 'analyzing' && (
-          <div className="mt-12 p-1 bg-gradient-to-r from-primary/30 via-accent-pink/30 to-primary/30 rounded-2xl shadow-xl relative overflow-hidden animate-pulse">
+          <div className="mt-12 p-1 bg-gradient-to-r from-primary/30 via-accent-pink/30 to-primary/30 rounded-2xl shadow-xl relative overflow-hidden ">
             <div className="bg-surface dark:bg-background-dark rounded-[0.9rem] p-6 lg:p-8">
               <div className="flex flex-col lg:flex-row items-center gap-8">
                 <div className="relative size-24 lg:size-32 shrink-0">
@@ -302,16 +332,21 @@ function PharmacistScanPrescriptionPage() {
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
                     <span className="text-xl lg:text-2xl font-black text-primary">{progress}%</span>
                     <span className="text-[9px] lg:text-[10px] font-bold uppercase tracking-widest text-muted mt-1">
-                      {status || 'Working'}
+                      {status}
                     </span>
                   </div>
                 </div>
-                <div className="flex-1 grid grid-cols-2 md:grid-cols-5 gap-4 w-full">
-                  <ProcessingStep icon="upload" label="Upload" completed={progress > 10} active={progress <= 10} />
-                  <ProcessingStep icon="image" label="Analysis" completed={status === 'processing' || status === 'analyzed'} active={status === 'uploaded'} />
-                  <ProcessingStep icon="font_download" label="OCR text" completed={status === 'analyzed'} active={status === 'processing' && progress < 80} />
-                  <ProcessingStep icon="pill" label="Interactions" completed={status === 'analyzed'} active={status === 'processing' && progress >= 80} />
-                  <ProcessingStep icon="description" label="Report" completed={status === 'analyzed'} active={false} />
+                <div className="flex-1 w-full">
+                  <p className="text-sm text-muted mb-3">
+                    {elapsed < 20
+                      ? 'Reading the prescription with Mahi\'s OCR + NER models…'
+                      : 'Still working — the free AI server may be waking up (up to a minute).'}
+                  </p>
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-4 w-full">
+                  {STAGES.map((st, i) => (
+                    <ProcessingStep key={st.key} icon={st.icon} label={st.label} completed={i < stageIdx} active={i === stageIdx} />
+                  ))}
+                </div>
                 </div>
               </div>
             </div>

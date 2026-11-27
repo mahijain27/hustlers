@@ -61,6 +61,7 @@ const iconMap = {
     flag: Flag,
     check: Check,
     upload_file: Upload,
+    upload: Upload,
     add_photo_alternate: ImagePlus,
     photo_camera: Camera,
     schedule: CalendarClock,

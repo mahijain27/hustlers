@@ -11,7 +11,7 @@ const dot = { high: 'bg-danger', medium: 'bg-warning', low: 'bg-success' };
 function RiskBadge({ level = 'high', children, className = '' }) {
   const variant = levelStyles[level] ?? levelStyles.high;
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide ${variant} ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide whitespace-nowrap ${variant} ${className}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${dot[level] ?? dot.high}`} />
       {children}
     </span>

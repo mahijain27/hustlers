@@ -7,7 +7,7 @@ const tones = {
   primary: { wrap: 'bg-sky/80', dot: 'bg-info', icon: 'text-info', name: 'medication' },
 };
 
-function AlertCard({ tone = 'danger', title, subtitle, patient, actionLabel }) {
+function AlertCard({ tone = 'danger', title, subtitle, patient, actionLabel, onAction }) {
   const t = tones[tone] ?? tones.primary;
 
   return (
@@ -23,7 +23,7 @@ function AlertCard({ tone = 'danger', title, subtitle, patient, actionLabel }) {
           <p className="text-sm font-bold mt-1 text-foreground">{subtitle}</p>
           {patient ? <p className="text-xs text-foreground/60 mt-1">Patient · {patient}</p> : null}
           {actionLabel ? (
-            <button type="button" className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-foreground hover:gap-2 transition-all">
+            <button type="button" onClick={onAction} className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-foreground hover:gap-2 transition-all">
               {actionLabel} <Icon name="chevron_right" size={14} />
             </button>
           ) : null}

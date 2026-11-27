@@ -22,8 +22,8 @@ export function TableBody({ children }) {
     return <tbody className="divide-y divide-border/60">{children}</tbody>;
 }
 
-export function TableRow({ children, className = '' }) {
-    return <tr className={`hover:bg-surface-muted transition-colors ${className}`}>{children}</tr>;
+export function TableRow({ children, className = '', ...props }) {
+    return <tr className={`hover:bg-surface-muted transition-colors ${className}`} {...props}>{children}</tr>;
 }
 
 export function TableCell({ children, className = '' }) {

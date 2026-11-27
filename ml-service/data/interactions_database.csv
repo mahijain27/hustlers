@@ -1,0 +1,66 @@
+drug1,drug2,severity,risk_score,interaction_type
+Aspirin,Ibuprofen,Moderate,0.65,NSAID + NSAID - Increased GI bleeding risk
+Metformin,Atorvastatin,Low,0.35,Minimal - Different mechanisms
+Lisinopril,Amlodipine,Low,0.30,Both are antihypertensives - Additive but manageable
+Metformin,Lisinopril,Low,0.25,Different mechanisms - Safe together
+Sertraline,Ibuprofen,Moderate,0.55,SSRI + NSAID - Increased bleeding risk
+Aspirin,Atorvastatin,Low,0.20,Cardioprotective combination
+Amoxicillin,Metformin,Low,0.32,Minimal interaction
+Warfarin,Aspirin,High,0.90,Anticoagulant + antiplatelet - Major bleeding risk
+Warfarin,Ibuprofen,High,0.88,Anticoagulant + NSAID - Major bleeding risk
+Warfarin,Diclofenac,High,0.85,Anticoagulant + NSAID - Major bleeding risk
+Warfarin,Fluconazole,High,0.86,Fluconazole raises warfarin levels - Bleeding risk
+Warfarin,Metronidazole,High,0.84,Metronidazole raises warfarin levels - Bleeding risk
+Warfarin,Ciprofloxacin,Moderate,0.62,Fluoroquinolone may raise INR
+Warfarin,Paracetamol,Moderate,0.50,Regular high-dose paracetamol may raise INR
+Warfarin,Amiodarone,High,0.85,Amiodarone raises warfarin levels - Bleeding risk
+Clopidogrel,Omeprazole,Moderate,0.60,Omeprazole reduces clopidogrel activation
+Clopidogrel,Esomeprazole,Moderate,0.58,Esomeprazole reduces clopidogrel activation
+Aspirin,Clopidogrel,Moderate,0.55,Dual antiplatelet - Increased bleeding risk (often intended - monitor)
+Clopidogrel,Ibuprofen,Moderate,0.62,Antiplatelet + NSAID - Increased bleeding risk
+Sildenafil,Nitroglycerin,High,0.95,PDE5 inhibitor + nitrate - Severe drop in blood pressure
+Sildenafil,Isosorbide Mononitrate,High,0.95,PDE5 inhibitor + nitrate - Severe drop in blood pressure
+Simvastatin,Clarithromycin,High,0.88,Macrolide raises statin levels - Muscle breakdown risk
+Atorvastatin,Clarithromycin,Moderate,0.65,Macrolide raises statin levels - Myopathy risk
+Simvastatin,Amiodarone,Moderate,0.62,Raised simvastatin levels - Myopathy risk
+Methotrexate,Trimethoprim,High,0.88,Additive folate antagonism - Bone marrow suppression
+Methotrexate,Ibuprofen,Moderate,0.65,NSAID reduces methotrexate clearance
+Allopurinol,Azathioprine,High,0.90,Allopurinol raises azathioprine levels - Bone marrow toxicity
+Lithium,Ibuprofen,High,0.78,NSAID raises lithium levels - Toxicity risk
+Lithium,Diclofenac,High,0.78,NSAID raises lithium levels - Toxicity risk
+Lithium,Hydrochlorothiazide,High,0.80,Thiazide raises lithium levels - Toxicity risk
+Lithium,Lisinopril,Moderate,0.65,ACE inhibitor raises lithium levels
+Digoxin,Amiodarone,High,0.82,Amiodarone raises digoxin levels - Toxicity risk
+Digoxin,Clarithromycin,Moderate,0.65,Macrolide raises digoxin levels
+Digoxin,Furosemide,Moderate,0.55,Low potassium increases digoxin toxicity
+Ciprofloxacin,Theophylline,High,0.80,Ciprofloxacin raises theophylline levels - Seizure risk
+Sertraline,Tramadol,High,0.80,Serotonin syndrome and seizure risk
+Escitalopram,Tramadol,High,0.80,Serotonin syndrome and seizure risk
+Fluoxetine,Tramadol,High,0.80,Serotonin syndrome and seizure risk
+Escitalopram,Ondansetron,Moderate,0.58,Additive QT prolongation
+Azithromycin,Ondansetron,Moderate,0.58,Additive QT prolongation
+Azithromycin,Hydroxychloroquine,Moderate,0.65,Additive QT prolongation
+Levofloxacin,Ondansetron,Moderate,0.55,Additive QT prolongation
+Domperidone,Clarithromycin,High,0.75,QT prolongation - Avoid combination
+Domperidone,Fluconazole,High,0.72,QT prolongation - Avoid combination
+Lisinopril,Spironolactone,Moderate,0.65,High potassium risk
+Ramipril,Spironolactone,Moderate,0.65,High potassium risk
+Telmisartan,Spironolactone,Moderate,0.62,High potassium risk
+Spironolactone,Potassium Chloride,High,0.85,Severe high potassium risk
+Lisinopril,Potassium Chloride,Moderate,0.60,High potassium risk
+Lisinopril,Ibuprofen,Moderate,0.55,NSAID reduces BP control and may harm kidneys
+Telmisartan,Ibuprofen,Moderate,0.55,NSAID reduces BP control and may harm kidneys
+Levothyroxine,Calcium Carbonate,Moderate,0.50,Calcium reduces levothyroxine absorption - Separate by 4 hours
+Levothyroxine,Pantoprazole,Low,0.35,PPI may reduce levothyroxine absorption
+Ciprofloxacin,Calcium Carbonate,Moderate,0.52,Calcium reduces ciprofloxacin absorption - Separate doses
+Doxycycline,Calcium Carbonate,Moderate,0.52,Calcium reduces doxycycline absorption - Separate doses
+Alprazolam,Tramadol,High,0.78,Additive sedation and breathing depression
+Clonazepam,Tramadol,High,0.78,Additive sedation and breathing depression
+Diazepam,Tramadol,High,0.78,Additive sedation and breathing depression
+Metformin,Prednisolone,Moderate,0.50,Steroid raises blood sugar - Reduces control
+Glimepiride,Fluconazole,Moderate,0.60,Fluconazole raises sulfonylurea levels - Low sugar risk
+Metoprolol,Amiodarone,Moderate,0.60,Additive slowing of heart rate
+Diclofenac,Ibuprofen,Moderate,0.65,NSAID + NSAID - Increased GI bleeding risk
+Aspirin,Diclofenac,Moderate,0.62,NSAID + NSAID - Increased GI bleeding risk
+Paracetamol,Ibuprofen,Low,0.15,Commonly combined - Safe at normal doses
+Amoxicillin,Clavulanic Acid,Low,0.05,Standard combination (Augmentin)

@@ -58,6 +58,14 @@ export const api = {
     uploadPrescription: (formData) => fetchApi('/api/prescriptions/upload', { method: 'POST', body: formData }),
     getPrescriptionStatus: (id) => fetchApi(`/api/prescriptions/${id}/status`, { method: 'GET' }),
     getPrescriptionReport: (id) => fetchApi(`/api/prescriptions/${id}/report`, { method: 'GET' }),
+    listPrescriptions: (limit = 20) => fetchApi(`/api/prescriptions?limit=${limit}`, { method: 'GET' }),
+    getPrescriptionStats: () => fetchApi('/api/prescriptions/stats', { method: 'GET' }),
+    reviewPrescription: (id, decision, note) =>
+        fetchApi(`/api/prescriptions/${id}/review`, { method: 'PATCH', body: JSON.stringify({ decision, note }) }),
+    getEngineStatus: () => fetchApi('/api/prescriptions/engine', { method: 'GET' }),
+
+    // Drugs
+    checkInteractions: (drugs) => fetchApi('/api/drugs/check', { method: 'POST', body: JSON.stringify({ drugs }) }),
 
     // Health
     checkHealth: () => fetchApi('/api/health', { method: 'GET' })

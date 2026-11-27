@@ -3,6 +3,10 @@ import {
     uploadPrescription,
     getPrescriptionStatus,
     getPrescriptionReport,
+    listPrescriptions,
+    getStats,
+    reviewPrescription,
+    engineStatus,
 } from '../controllers/prescription.controller.js';
 import { protect } from '../middlewares/auth.middleware.js';
 import { upload } from '../middlewares/upload.middleware.js';
@@ -36,6 +40,10 @@ router.post(
     uploadPrescription
 );
 
+router.get('/', protect, listPrescriptions);
+router.get('/stats', protect, getStats);
+router.get('/engine', protect, engineStatus);
+router.patch('/:id/review', protect, validateObjectId, validateRequest, reviewPrescription);
 router.get('/:id/status', protect, validateObjectId, validateRequest, getPrescriptionStatus);
 router.get('/:id/report', protect, validateObjectId, validateRequest, getPrescriptionReport);
 

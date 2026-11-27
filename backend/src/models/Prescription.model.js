@@ -29,6 +29,35 @@ const prescriptionSchema = new mongoose.Schema(
             type: Number,
             default: null,
         },
+        riskLevel: {
+            type: String,
+            enum: ['low', 'medium', 'high'],
+            default: 'low',
+        },
+        // Full per-medicine output of the ML pipeline (name, dosage, frequency, category…)
+        medicines: {
+            type: [mongoose.Schema.Types.Mixed],
+            default: [],
+        },
+        // Flagged drug pairs: { drug1, drug2, severity, riskScore, source, description }
+        interactions: {
+            type: [mongoose.Schema.Types.Mixed],
+            default: [],
+        },
+        ocrText: { type: String, default: '' },
+        ocrConfidence: { type: Number, default: null },
+        ocrMethod: { type: String, default: null },
+        processingMs: { type: Number, default: null },
+        // Small preview of the scanned image (data URL), shown on the safety report
+        imagePreview: { type: String, default: null },
+        reviewStatus: {
+            type: String,
+            enum: ['pending', 'approved', 'rejected', 'clear'],
+            default: 'pending',
+            index: true,
+        },
+        reviewNote: { type: String, default: null },
+        reviewedAt: { type: Date, default: null },
         fhir: {
             type: mongoose.Schema.Types.Mixed,
             default: null,

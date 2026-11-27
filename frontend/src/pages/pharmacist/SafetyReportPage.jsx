@@ -1,240 +1,251 @@
-import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../services/api.js';
+import { ROUTES } from '../../constants/routes.js';
 import LoadingState from '../../components/shared/LoadingState.jsx';
 import ErrorState from '../../components/shared/ErrorState.jsx';
-import EmptyState from '../../components/shared/EmptyState.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Card from '../../components/ui/Card.jsx';
+import RiskBadge from '../../components/ui/RiskBadge.jsx';
 import Icon from '../../components/ui/Icon.jsx';
+import { shortId, riskLabel, formatDate } from '../../utils/rx.js';
+
+const sevStyle = {
+  High: { wrap: 'bg-peach', chip: 'bg-danger text-white', icon: 'text-danger' },
+  Moderate: { wrap: 'bg-[#FBF1D6] dark:bg-[#3d3318]', chip: 'bg-warning text-white', icon: 'text-warning' },
+  Low: { wrap: 'bg-mint', chip: 'bg-success text-white', icon: 'text-success' },
+};
+
+const verdict = {
+  high: { title: 'Do not dispense without checking', body: 'A high-risk combination was found. Confirm with the prescriber before dispensing.', cls: 'bg-ink text-white', icon: 'warning', iconCls: 'text-accent' },
+  medium: { title: 'Dispense with caution', body: 'A moderate interaction was found. Counsel the patient or confirm with the prescriber.', cls: 'bg-[#FBF1D6] dark:bg-[#3d3318] text-foreground', icon: 'info', iconCls: 'text-warning' },
+  low: { title: 'No significant interactions', body: 'RxGuard found no high or moderate risk between the medicines it read.', cls: 'bg-mint text-foreground', icon: 'check_circle', iconCls: 'text-primary' },
+};
 
 function PharmacistSafetyReportPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [data, setData] = useState(null);
+  const [r, setR] = useState(null);
+  const [saving, setSaving] = useState(null);
+  const [note, setNote] = useState('');
+  const [showText, setShowText] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.getPrescriptionReport(id);
+      setR(res);
+      setNote(res.reviewNote || '');
+    } catch (e) {
+      setError(e.message || 'Failed to load report');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    if (!id) {
-      setLoading(false);
-      return;
-    }
-
-    const fetchReport = async () => {
-      try {
-        setLoading(true);
-        const response = await api.getPrescriptionReport(id);
-        // Defensive access: Backend might return raw JSON or a `{ success: true, ... }` object
-        const report = response.report || response;
-
-        // Map backend schema to frontend structure with optional chaining everywhere possible
-        const formattedData = {
-          id: report?._id || id,
-          timestamp: report?.createdAt ? new Date(report.createdAt).toLocaleString() : 'Just now',
-          version: 'v4.2.1 (Backend API)',
-          ocrConfidence: 98.4,
-          summary: {
-            title: report?.status === 'failed' ? 'Analysis Failed' : ((report?.riskScore || 0) > 30 ? 'High Risk Detected' : 'Safe to Dispense'),
-            body: report?.interactionWarnings?.length > 0
-              ? report.interactionWarnings.join(' ')
-              : (report?.errorMessage || 'No critical interactions detected.')
-          },
-          meds: (report?.extractedDrugs || []).map(drug => ({
-            name: typeof drug === 'string' ? drug : (drug?.name || 'Unknown'),
-            dosage: typeof drug === 'string' ? 'Dosage unspecified' : (drug?.dosage || 'Dosage unspecified'),
-            confidence: 'System Extracted'
-          })),
-          fhir: JSON.stringify(report?.fhir || {}, null, 2),
-          riskScore: report?.riskScore || 0,
-          status: report?.status
-        };
-
-        setData(formattedData);
-      } catch (err) {
-        setError("Failed to load report");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchReport();
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  // Safe Rendering Guards
-  if (loading) {
-    return (
-      <div className="p-6 text-center">
-        <LoadingState label="Loading safety report…" />
-      </div>
-    );
-  }
+  const decide = async (decision) => {
+    setSaving(decision);
+    try {
+      const res = await api.reviewPrescription(id, decision, note);
+      setR((prev) => ({ ...prev, reviewStatus: res.item.reviewStatus, reviewNote: note, reviewedAt: new Date().toISOString() }));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSaving(null);
+    }
+  };
 
-  if (error) {
-    return (
-      <div className="p-6 text-center text-red-500">
-        <p>{error}</p>
-      </div>
-    );
-  }
+  if (loading) return <LoadingState label="Loading safety report…" />;
+  if (error && !r) return <ErrorState title="Report unavailable" message={error} onRetry={load} />;
+  if (!r) return null;
 
-  if (!data) {
-    return null;
-  }
+  const v = verdict[r.riskLevel] || verdict.low;
+  const meds = r.medicines || [];
+  const ix = r.interactions || [];
+  const reviewed = ['approved', 'rejected'].includes(r.reviewStatus);
 
   return (
     <section className="space-y-6">
-      <main className="space-y-8">
-        {/* Header section */}
-        <div className="flex flex-wrap justify-between items-end gap-4 border-b border-primary/10 pb-6">
-          <div className="flex flex-col gap-1">
-            <p className="font-mono text-sm text-primary font-bold uppercase tracking-wider">
-              RX ID: {data?.id}
-            </p>
-            <h1 className="font-serif text-4xl md:text-5xl leading-none text-foreground">
-              Safety analysis report
-            </h1>
-            <p className="text-sm text-muted">
-              Generated on {data?.timestamp} • System {data?.version}
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            {data?.riskScore > 30 || data?.summary?.title === 'High Risk Detected' ? (
-              <div className="bg-danger/10 text-danger px-4 py-2 rounded-lg font-bold flex items-center gap-2 border border-danger/40 shadow-sm">
-                <Icon name="warning" size={16} />
-                HIGH RISK DETECTED
-              </div>
-            ) : (
-              <div className="bg-success/10 text-success px-4 py-2 rounded-lg font-bold flex items-center gap-2 border border-success/40 shadow-sm">
-                <Icon name="check_circle" size={16} />
-                SAFE TO PROCESS
-              </div>
-            )}
-          </div>
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <button type="button" onClick={() => navigate(ROUTES.PHARMACIST.DASHBOARD)} className="text-sm font-semibold text-muted hover:text-foreground inline-flex items-center gap-1">
+            <Icon name="chevron_left" size={16} /> Dashboard
+          </button>
+          <p className="mt-3 font-mono text-xs text-primary font-bold uppercase tracking-wider">{shortId(r._id)} · {r.patientName}</p>
+          <h1 className="font-serif text-4xl md:text-5xl leading-none text-foreground mt-1">Safety analysis report</h1>
+          <p className="text-sm text-muted mt-2">
+            Scanned {formatDate(r.createdAt)} · {r.ocrMethod || 'EasyOCR'}
+            {r.processingMs ? ` · ${(r.processingMs / 1000).toFixed(1)}s` : ''}
+          </p>
         </div>
+        <div className="flex items-center gap-3">
+          <RiskBadge level={r.riskLevel} className="!text-sm !px-4 !py-2">{riskLabel(r.riskLevel)} · {r.riskScore}/100</RiskBadge>
+        </div>
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Vision analysis */}
-          <div className="lg:col-span-5 flex flex-col gap-6">
-            <div className="bg-surface rounded-xl border border-border overflow-hidden shadow-sm">
-              <div className="p-4 border-b border-border flex justify-between items-center bg-surface-muted">
-                <h3 className="font-bold text-sm uppercase tracking-widest text-muted">
-                  Scanned document
-                </h3>
-                <span className="bg-success/10 text-success text-[10px] px-2 py-0.5 rounded-full font-bold">
-                  LIVE OCR ACTIVE
+      {/* Verdict */}
+      <div className={`relative overflow-hidden rounded-[32px] p-6 sm:p-8 flex items-start gap-4 ${v.cls}`}>
+        <span className="w-12 h-12 rounded-2xl bg-white/15 dark:bg-white/10 flex items-center justify-center shrink-0">
+          <Icon name={v.icon} size={24} className={v.iconCls} />
+        </span>
+        <div>
+          <h2 className="font-serif text-3xl leading-none">{v.title}</h2>
+          <p className="mt-2 text-sm opacity-80 max-w-2xl">{v.body}</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: image + OCR */}
+        <div className="lg:col-span-5 space-y-6">
+          <Card noPadding className="!rounded-[32px]">
+            <div className="px-6 pt-5 pb-3 flex items-center justify-between">
+              <h3 className="font-bold text-foreground">Scanned prescription</h3>
+              {r.ocrConfidence != null && (
+                <span className="text-[11px] font-bold rounded-full bg-mint text-primary px-2.5 py-1">
+                  OCR confidence {Math.round(r.ocrConfidence * 100)}%
                 </span>
-              </div>
-              <div className="relative">
-                <div className="aspect-[3/4] bg-surface-muted w-full relative overflow-hidden flex flex-col justify-center items-center text-muted">
-                  <Icon name="insert_drive_file" size={48} className="opacity-20 mb-2" />
-                  <span className="font-semibold opacity-50">Secure File Storage</span>
-                </div>
-                <div className="absolute top-[20%] right-[10%] w-[20%] h-[5%] bg-primary/20 flex items-center justify-center text-[10px] font-bold text-primary rounded-sm px-2">
-                  100% Secure
-                </div>
-              </div>
-              <div className="p-4 bg-surface-muted">
-                <div className="flex flex-col gap-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs font-semibold text-muted">
-                      Risk Score Index
-                    </span>
-                    <span className="text-xs font-bold text-primary">
-                      {data?.riskScore}/100
-                    </span>
-                  </div>
-                  <div className="w-full h-2 bg-surface rounded-full overflow-hidden">
-                    <div
-                      className={`h-full ${data?.riskScore > 30 ? 'bg-warning' : 'bg-primary'}`}
-                      style={{ width: `${Math.min(data?.riskScore || 0, 100)}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Clinical intelligence */}
-          <div className="lg:col-span-7 flex flex-col gap-6">
-            <div className={`border-l-4 p-5 rounded-xl ${data?.riskScore > 30 ? 'bg-warning/5 border-warning' : 'bg-success/5 border-success'}`}>
-              <div className="flex gap-4">
-                <Icon name={data?.riskScore > 30 ? 'error' : 'check_circle'} size={32} className={`shrink-0 ${data?.riskScore > 30 ? 'text-warning' : 'text-success'}`} />
-                <div>
-                  <h3 className={`text-lg font-bold ${data?.riskScore > 30 ? 'text-warning' : 'text-success'}`}>
-                    {data?.summary?.title}
-                  </h3>
-                  <p className={`text-sm mt-1 ${data?.riskScore > 30 ? 'text-warning' : 'text-success'}`}>
-                    {data?.summary?.body}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-surface rounded-xl border border-border overflow-hidden shadow-sm">
-              <div className="p-4 border-b border-border flex justify-between items-center">
-                <h3 className="font-bold text-sm uppercase tracking-widest text-muted">
-                  Extracted medications
-                </h3>
-              </div>
-              {data?.meds?.length > 0 ? (
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-surface-muted text-[11px] uppercase tracking-wider text-muted">
-                      <th className="px-4 py-3 font-semibold">Drug name</th>
-                      <th className="px-4 py-3 font-semibold">Dosage</th>
-                      <th className="px-4 py-3 font-semibold">Confidence</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data?.meds?.map((med, index) => (
-                      <tr key={index} className="text-sm border-t border-border/40">
-                        <td className="px-4 py-4 font-bold text-foreground">
-                          {med?.name}
-                        </td>
-                        <td className="px-4 py-4 text-muted">{med?.dosage}</td>
-                        <td className="px-4 py-4">
-                          <span className="inline-flex items-center gap-1 text-success font-bold">
-                            <Icon name="check_circle" size={12} />
-                            {med?.confidence}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <div className="p-8 text-center text-muted">No medications could be extracted or matched.</div>
               )}
             </div>
-
-            <div className="rounded-xl overflow-hidden bg-foreground">
-              <div className="flex items-center justify-between px-4 py-2 bg-foreground/90">
-                <span className="text-[10px] font-mono text-muted uppercase tracking-widest">
-                  FHIR R4 JSON export
-                </span>
-              </div>
-              <pre className="p-4 text-xs font-mono text-success overflow-x-auto bg-foreground whitespace-pre-wrap word-wrap">
-                {data?.fhir}
-              </pre>
+            <div className="px-3 pb-3">
+              {r.imagePreview ? (
+                <img src={r.imagePreview} alt="Scanned prescription" className="w-full max-h-[460px] object-contain rounded-2xl bg-surface-muted" />
+              ) : (
+                <div className="h-48 rounded-2xl bg-surface-muted flex flex-col items-center justify-center text-muted">
+                  <Icon name="insert_drive_file" size={36} className="opacity-40" />
+                  <span className="text-xs mt-2">Image too large to store a preview</span>
+                </div>
+              )}
             </div>
-
-            <div className="flex gap-4 pt-2">
-              <button
-                type="button"
-                className="flex-1 flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-surface font-bold py-4 rounded-xl shadow-lg shadow-primary/20 transition-all"
-              >
-                <Icon name="check_circle" size={20} />
-                Approve report
+            <div className="border-t border-border/70 px-6 py-4">
+              <button type="button" onClick={() => setShowText((s) => !s)} className="text-sm font-semibold text-foreground inline-flex items-center gap-1">
+                <Icon name="expand_more" size={16} className={`transition-transform ${showText ? 'rotate-180' : ''}`} />
+                {showText ? 'Hide' : 'Show'} text read by OCR
               </button>
-              <button
-                type="button"
-                className="flex-1 flex items-center justify-center gap-2 bg-surface-muted hover:bg-surface text-foreground font-bold py-4 rounded-xl transition-all border border-border shadow-sm"
-              >
-                <Icon name="flag" size={20} className="text-danger" />
-                Flag for review
-              </button>
+              {showText && (
+                <pre className="mt-3 whitespace-pre-wrap text-xs font-mono text-muted bg-surface-muted rounded-2xl p-4 max-h-64 overflow-auto">
+                  {r.ocrText || '(no text found)'}
+                </pre>
+              )}
             </div>
-          </div>
+          </Card>
         </div>
-      </main>
+
+        {/* Right: medicines, interactions, review */}
+        <div className="lg:col-span-7 space-y-6">
+          <Card className="!rounded-[32px]">
+            <div className="flex items-end justify-between mb-4">
+              <h3 className="font-serif text-3xl leading-none text-foreground">Medicines found</h3>
+              <span className="text-xs font-bold text-muted">{meds.length} verified</span>
+            </div>
+            {meds.length === 0 ? (
+              <div className="rounded-2xl bg-surface-muted p-5 text-sm text-muted">
+                No known medicines were recognised. Try a sharper, well-lit photo, or check the OCR text on the left.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {meds.map((m, i) => (
+                  <div key={m.name} className="flex items-start gap-4 p-3 rounded-2xl hover:bg-surface-muted transition-colors">
+                    <span className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${['bg-mint text-primary', 'bg-sky text-info', 'bg-lilac text-[#6b54c9]', 'bg-peach text-danger'][i % 4]}`}>
+                      <Icon name="pill" size={20} />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-foreground">
+                        {m.name}
+                        {m.dosage && <span className="font-medium text-muted"> · {m.dosage}</span>}
+                      </p>
+                      <p className="text-xs text-muted mt-0.5">
+                        {m.category}
+                        {m.detectedAs && m.detectedAs.toLowerCase() !== m.name.toLowerCase() && (
+                          <> · read as “{m.detectedAs}”</>
+                        )}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 mt-2">
+                        {m.frequency && <span className="text-[11px] font-semibold rounded-full bg-surface-muted px-2 py-0.5 text-foreground/70">{m.frequency}</span>}
+                        {m.duration && <span className="text-[11px] font-semibold rounded-full bg-surface-muted px-2 py-0.5 text-foreground/70">{m.duration}</span>}
+                        {m.sideEffects && <span className="text-[11px] rounded-full bg-surface-muted px-2 py-0.5 text-muted">Side effects: {m.sideEffects}</span>}
+                        {m.approved === false && <span className="text-[11px] font-bold rounded-full bg-peach text-danger px-2 py-0.5">Not approved / withdrawn</span>}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          <Card className="!rounded-[32px]">
+            <h3 className="font-serif text-3xl leading-none text-foreground mb-4">Interactions</h3>
+            {ix.length === 0 ? (
+              <div className="rounded-2xl bg-mint p-5 text-sm text-foreground/70 flex items-center gap-2">
+                <Icon name="check_circle" size={18} className="text-primary" /> No high or moderate interactions between these medicines.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {ix.map((p) => {
+                  const s = sevStyle[p.severity] || sevStyle.Low;
+                  return (
+                    <div key={`${p.drug1}-${p.drug2}`} className={`rounded-2xl p-4 ${s.wrap}`}>
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="font-bold text-foreground">{p.drug1} + {p.drug2}</p>
+                        <span className={`text-[11px] font-bold rounded-full px-2.5 py-1 ${s.chip}`}>{p.severity}</span>
+                      </div>
+                      {p.description && <p className="text-sm text-foreground/70 mt-1.5">{p.description}</p>}
+                      <p className="text-[11px] text-foreground/50 mt-2">
+                        Source: {p.source} · risk {Math.round((p.riskScore || 0) * 100)}/100
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+
+          {/* Review */}
+          <Card className="!rounded-[32px]">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-bold text-foreground">Pharmacist decision</h3>
+              {reviewed && (
+                <span className={`text-[11px] font-bold rounded-full px-2.5 py-1 ${r.reviewStatus === 'approved' ? 'bg-mint text-primary' : 'bg-peach text-danger'}`}>
+                  {r.reviewStatus === 'approved' ? 'Approved to dispense' : 'Rejected'} · {formatDate(r.reviewedAt)}
+                </span>
+              )}
+            </div>
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Note (optional) — e.g. spoke to Dr. Mehta, aspirin stopped"
+              rows={2}
+              className="mt-4 w-full rounded-2xl border border-border bg-surface-muted px-4 py-3 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:ring-4 focus:ring-primary/15"
+            />
+            {error && <p className="mt-2 text-xs text-danger">{error}</p>}
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Button variant="primary" icon="check" disabled={!!saving} onClick={() => decide('approved')}>
+                {saving === 'approved' ? 'Saving…' : 'Approve to dispense'}
+              </Button>
+              <Button variant="danger" icon="flag" disabled={!!saving} onClick={() => decide('rejected')}>
+                {saving === 'rejected' ? 'Saving…' : 'Reject / hold'}
+              </Button>
+              {reviewed && (
+                <Button variant="ghost" disabled={!!saving} onClick={() => decide('pending')}>Undo</Button>
+              )}
+              <Button variant="secondary" icon="qr_code_scanner" className="ml-auto" onClick={() => navigate(ROUTES.PHARMACIST.SCAN)}>
+                Scan another
+              </Button>
+            </div>
+            <p className="mt-4 text-[11px] text-muted">
+              RxGuard is a decision-support tool built on a limited drug database. Always use professional judgement.
+            </p>
+          </Card>
+        </div>
+      </div>
     </section>
   );
 }
