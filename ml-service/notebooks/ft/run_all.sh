@@ -1,7 +1,7 @@
 #!/bin/bash
 # Whole pipeline in the background; progress goes to $LOG (on Google Drive) so a dropped browser connection loses nothing.
 set -e
-OUTDIR=/content/drive/MyDrive/rxguard; mkdir -p $OUTDIR; LOG=$OUTDIR/train.log
+OUTDIR=${OUTDIR:-/content/drive/MyDrive/rxguard}; mkdir -p $OUTDIR; LOG=$OUTDIR/train.log
 {
 echo "== start $(date)"; nvidia-smi -L
 pip -q install easyocr==1.7.2 rapidfuzz jiwer pylance
