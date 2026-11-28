@@ -31,8 +31,8 @@ data.to_csv('/content/ft/all.csv', index=False)
 print(data.groupby(['source', 'split']).size())
 print('unique labels:', data.text.nunique())
 # Show a few images so we can see how words were cropped (stretched vs padded)
-import matplotlib.pyplot as plt
+import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 fig, ax = plt.subplots(2, 6, figsize=(14, 5))
 for a, (_, r) in zip(ax.flat, data.groupby('source').sample(6, random_state=1).iterrows()):
     im = Image.open(r.path); a.imshow(im, cmap='gray'); a.set_title(f'{r.text}\n{im.size}', fontsize=8); a.axis('off')
-plt.tight_layout(); plt.show()
+plt.tight_layout(); plt.savefig('/content/ft/samples.png')

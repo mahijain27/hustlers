@@ -1,6 +1,7 @@
 # Fine-tune Mahi's TrOCR (microsoft/trocr-base-handwritten) on handwritten prescription words.
 # Prints accuracy BEFORE and AFTER on held-out test words.
-import os, random, time, math
+import os, random, time, math, functools, builtins
+print = functools.partial(builtins.print, flush=True)
 import pandas as pd, numpy as np, torch
 from PIL import Image, ImageFilter
 from rapidfuzz import process, fuzz
@@ -8,7 +9,7 @@ from transformers import TrOCRProcessor, VisionEncoderDecoderModel
 import jiwer
 
 EPOCHS = int(os.getenv('FT_EPOCHS', '6')); BATCH = 16; LR = 3e-5
-BASE = 'microsoft/trocr-base-handwritten'; OUT = '/content/ft/rxguard-trocr'
+BASE = 'microsoft/trocr-base-handwritten'; OUT = os.getenv('FT_OUT', '/content/ft/rxguard-trocr')
 dev = 'cuda'
 data = pd.read_csv('/content/ft/all.csv')
 train, test = data[data.split == 'train'].reset_index(drop=True), data[data.split == 'test'].reset_index(drop=True)
