@@ -58,6 +58,7 @@ TROCR_SKIP_CONF = float(os.getenv("TROCR_SKIP_CONF", "0.85"))
 # "word": crop each word (matches the fine-tuned RxGuard TrOCR, trained on word images); "line": whole lines
 TROCR_UNIT = os.getenv("TROCR_UNIT", "word" if os.getenv("TROCR_MODEL", "").find("rxguard") >= 0 else "line")
 TROCR_MAX_WORDS = int(os.getenv("TROCR_MAX_WORDS", "80"))
+SUGGEST_MAX_CONF = float(os.getenv("SUGGEST_MAX_CONF", "0.6"))
 API_KEY = os.getenv("ML_API_KEY", "")
 MAX_SIDE = int(os.getenv("MAX_IMAGE_SIDE", "1600"))
 MAX_BODY = 12 * 1024 * 1024
@@ -388,6 +389,50 @@ def _find_medicines(lines: List[str]) -> List[Dict]:
     return list(hits.values())
 
 
+# Words that show up on prescriptions but are not medicines (kept out of suggestions)
+NOT_MEDICINE = STOPWORDS | {
+    "diet", "dist", "road", "near", "opposite", "nagar", "colony", "timing", "timings", "sunday", "closed",
+    "review", "follow", "advice", "advised", "rest", "plenty", "fluids", "avoid", "cold", "fever", "cough",
+    "pain", "throat", "nose", "ear", "eye", "lab", "test", "blood", "report", "weight", "height", "pulse",
+    "male", "female", "child", "adult", "years", "year", "dear", "dept", "department", "hours", "hour",
+    "only", "each", "every", "half", "full", "local", "apply", "gargle", "steam", "saline", "nasal",
+    "linic", "multispeciality", "multispecialty", "speciality", "specialty", "centre", "center", "first", "choice",
+}
+
+
+def _suggest(lines: List[str], taken: set, limit: int = 8) -> List[Dict]:
+    """'Possible medicines': words that look like a brand/generic but were not accepted
+    automatically (in handwriting the Tab/Cap/strength next to a name is often unreadable).
+    Each read word gets up to 3 options. Nothing is added by itself: a pharmacist/doctor
+    confirms one option (or none)."""
+    out: Dict[str, Dict] = {}
+    for line in lines:
+        for wm in re.finditer(r"[A-Za-z][A-Za-z\-]{3,}", line):
+            word = wm.group(0)
+            w = word.lower().strip("-")
+            if len(w) < 4 or w in NOT_MEDICINE or w in out or w in taken:
+                continue
+            opts: Dict[str, Dict] = {}
+            def add(label, gens, score):
+                gens = [g for g in gens if g.lower() not in taken]
+                if gens and label.lower() not in taken and (label.lower() not in opts or score > opts[label.lower()]["score"]):
+                    opts[label.lower()] = {"name": label, "generics": gens, "score": round(score / 100, 2)}
+            if w in GENERIC_LOWER: add(GENERIC_LOWER[w], [GENERIC_LOWER[w]], 100)
+            if w in CURATED: add(w.title(), CURATED[w], 100)
+            if w in BRANDS and len(w) >= 5: add(w.title(), BRANDS[w], 97)
+            for k, sc, _ in process.extract(w, GENERIC_KEYS, scorer=fuzz.ratio, score_cutoff=86, limit=3):
+                add(GENERIC_LOWER[k], [GENERIC_LOWER[k]], sc)
+            for k, sc, _ in process.extract(w, CURATED_KEYS, scorer=fuzz.ratio, score_cutoff=86, limit=3):
+                add(k.title(), CURATED[k], sc)
+            if len(w) >= 5:
+                for k, sc, _ in process.extract(w, BRAND_KEYS, scorer=fuzz.ratio, score_cutoff=88, limit=3):
+                    add(k.title(), BRANDS[k], sc)
+            if opts:
+                best = sorted(opts.values(), key=lambda o: -o["score"])[:3]
+                out[w] = {"readAs": word, "line": line.strip()[:80], "score": best[0]["score"], "options": best}
+    return sorted(out.values(), key=lambda x: -x["score"])[:limit]
+
+
 def search_medicines(q: str, limit: int = 8) -> List[Dict]:
     """Autocomplete for the doctor's interaction checker (generics + brands)."""
     q = q.strip().lower()
@@ -536,10 +581,18 @@ def analyze_path(path: str) -> Dict:
     risk = min(100, round(max_pair * 100 + unapproved * 15))
     level = "high" if risk >= 70 else "medium" if risk >= 50 else "low"
 
+    taken = ({m["name"].lower() for m in medicines} | {str(m.get("brand") or "").lower() for m in medicines}
+             | {str(m.get("detectedAs") or "").lower() for m in medicines})
+    # Only handwriting-looking lines: printed letterhead (read with high confidence) is full of
+    # words that happen to be brand names ("First Choice", "Cardio").
+    unsure = [_normalise_ocr(r["text"]) for r in o.get("rows", []) if r["conf"] < SUGGEST_MAX_CONF] + hw
+    suggestions = _suggest(unsure, taken)
+
     return _clean({
         "ocr": {"text": o["text"], "lines": o["lines"], "confidence": round(o["confidence"], 3), "method": o["method"],
                 "handwritingLines": hw},
         "medicines": medicines,
+        "suggestions": suggestions,
         "interactions": flagged,
         "allPairs": pairs,
         "riskScore": risk,

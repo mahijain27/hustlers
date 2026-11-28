@@ -66,6 +66,8 @@ export const api = {
     getPrescriptionStats: () => fetchApi('/api/prescriptions/stats', { method: 'GET' }),
     reviewPrescription: (id, decision, note) =>
         fetchApi(`/api/prescriptions/${id}/review`, { method: 'PATCH', body: JSON.stringify({ decision, note }) }),
+    dismissSuggestion: (id, readAs) =>
+        fetchApi(`/api/prescriptions/${id}/suggestions/dismiss`, { method: 'PATCH', body: JSON.stringify({ readAs }) }),
     editMedicines: (id, medicines) =>
         fetchApi(`/api/prescriptions/${id}/medicines`, { method: 'PATCH', body: JSON.stringify({ medicines }) }),
     getEngineStatus: () => fetchApi('/api/prescriptions/engine', { method: 'GET' }),

@@ -77,6 +77,19 @@ const prescriptionSchema = new mongoose.Schema(
         reviewedAt: { type: Date, default: null },
         // Human-in-the-loop correction of the AI's medicine list
         editedAt: { type: Date, default: null },
+        // "Possible medicines" the AI read but did not add by itself (pharmacist confirms)
+        suggestions: {
+            type: [
+                {
+                    _id: false,
+                    readAs: String,
+                    line: String,
+                    score: Number,
+                    options: [{ _id: false, name: String, generics: [String], score: Number }],
+                },
+            ],
+            default: [],
+        },
         editedByName: { type: String, default: null },
         aiMedicines: { type: [String], default: undefined }, // what the AI found before the first edit
         fhir: {

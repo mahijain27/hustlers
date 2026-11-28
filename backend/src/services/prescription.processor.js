@@ -43,6 +43,7 @@ export const processPrescription = async (prescription, file) => {
             riskScore: result.riskScore ?? 0,
             riskLevel: result.riskLevel || 'low',
         });
+        prescription.suggestions = (result.suggestions || []).slice(0, 8);
         prescription.ocrText = result.ocr?.text || '';
         prescription.ocrConfidence = result.ocr?.confidence ?? null;
         prescription.ocrMethod = result.ocr?.method || null;
@@ -92,6 +93,12 @@ export const analyseWrittenPrescription = async (prescription, meds, { previous 
         const unapproved = medicines.filter((m) => m.approved === false).length;
         const score = Math.min(100, Math.round(Math.max(0, ...pairs.map((p) => p.riskScore)) * 100) + unapproved * 15);
         applyResult(prescription, { medicines, interactions: flagged, riskScore: score, riskLevel: levelFor(score) });
+        const onList = new Set(medicines.flatMap((m) => [m.name, m.brand, m.detectedAs].filter(Boolean).map((x) => String(x).toLowerCase())));
+        if (prescription.suggestions?.length) {
+            prescription.suggestions = prescription.suggestions.filter(
+                (sg) => !(sg.options || []).some((o) => onList.has(String(o.name).toLowerCase()) || (o.generics || []).some((g) => onList.has(String(g).toLowerCase())))
+            );
+        }
         if (prescription.source !== 'scan') prescription.processingMs = Date.now() - started;
     } catch (error) {
         fail(prescription, error);

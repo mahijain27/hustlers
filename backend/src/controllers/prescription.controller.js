@@ -188,6 +188,7 @@ export const getPrescriptionReport = async (req, res, next) => {
             editedAt: p.editedAt,
             editedByName: p.editedByName,
             aiMedicines: p.aiMedicines,
+            suggestions: String(p.uploadedBy) === String(req.user._id) ? p.suggestions || [] : [],
             fhir: p.fhir,
             createdAt: p.createdAt,
         });
@@ -396,6 +397,24 @@ export const editMedicines = async (req, res, next) => {
         p.reviewedAt = null;
         await p.save();
         res.status(200).json({ success: true, item: summary(p), medicines: p.medicines, riskLevel: p.riskLevel });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// @route PATCH /api/prescriptions/:id/suggestions/dismiss  body: { readAs }
+// "Not a medicine" on a possible-medicine suggestion.
+export const dismissSuggestion = async (req, res, next) => {
+    try {
+        const p = await Prescription.findOne({ _id: req.params.id, uploadedBy: req.user._id });
+        if (!p) {
+            res.status(404);
+            throw new Error('Prescription not found');
+        }
+        const readAs = String(req.body.readAs || '');
+        p.suggestions = (p.suggestions || []).filter((sg) => sg.readAs !== readAs);
+        await p.save();
+        res.status(200).json({ success: true, suggestions: p.suggestions });
     } catch (error) {
         next(error);
     }

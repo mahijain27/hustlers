@@ -10,6 +10,7 @@ import {
     listPatients,
     reviewPrescription,
     editMedicines,
+    dismissSuggestion,
     engineStatus,
 } from '../controllers/prescription.controller.js';
 import { protect } from '../middlewares/auth.middleware.js';
@@ -31,6 +32,7 @@ router.get('/patients', protect, authorize('doctor', 'pharmacist'), listPatients
 router.get('/engine', protect, engineStatus);
 
 router.patch('/:id/review', protect, authorize('doctor', 'pharmacist'), validateObjectId, validateRequest, reviewPrescription);
+router.patch('/:id/suggestions/dismiss', protect, validateObjectId, validateRequest, dismissSuggestion);
 router.patch('/:id/medicines', protect, validateObjectId, validateRequest, editMedicines);
 router.get('/:id/status', protect, validateObjectId, validateRequest, getPrescriptionStatus);
 router.get('/:id/report', protect, validateObjectId, validateRequest, getPrescriptionReport);

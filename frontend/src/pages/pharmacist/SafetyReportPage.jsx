@@ -11,6 +11,7 @@ import { shortId, riskLabel, formatDate } from '../../utils/rx.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { dashboardPath, scanPath } from '../../utils/roleRoutes.js';
 import EditMedicines from '../../components/rx/EditMedicines.jsx';
+import PossibleMedicines from '../../components/rx/PossibleMedicines.jsx';
 
 const sevStyle = {
   High: { wrap: 'bg-peach', chip: 'bg-danger text-white', icon: 'text-danger' },
@@ -233,6 +234,11 @@ function PharmacistSafetyReportPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+            {!editing && canEdit && (
+              <div className="mt-5">
+                <PossibleMedicines prescriptionId={r._id} suggestions={r.suggestions} medicines={meds} onChanged={() => load({ quiet: true })} />
               </div>
             )}
           </Card>
