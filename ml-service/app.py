@@ -55,6 +55,9 @@ TROCR_MAX_LINES = int(os.getenv("TROCR_MAX_LINES", "24"))
 TROCR_BATCH = int(os.getenv("TROCR_BATCH", "6"))
 TROCR_BUDGET_S = float(os.getenv("TROCR_BUDGET_S", "18"))
 TROCR_SKIP_CONF = float(os.getenv("TROCR_SKIP_CONF", "0.85"))
+# "word": crop each word (matches the fine-tuned RxGuard TrOCR, trained on word images); "line": whole lines
+TROCR_UNIT = os.getenv("TROCR_UNIT", "word" if os.getenv("TROCR_MODEL", "").find("rxguard") >= 0 else "line")
+TROCR_MAX_WORDS = int(os.getenv("TROCR_MAX_WORDS", "80"))
 API_KEY = os.getenv("ML_API_KEY", "")
 MAX_SIDE = int(os.getenv("MAX_IMAGE_SIDE", "1600"))
 MAX_BODY = 12 * 1024 * 1024
@@ -147,6 +150,7 @@ def _group_rows(dets) -> List[Dict]:
             "conf": float(np.mean([i[4] for i in r])),
             "box": (min(i[5][0] for i in r), min(i[5][1] for i in r),
                     max(i[5][2] for i in r), max(i[5][3] for i in r)),
+            "words": [{"text": i[3], "conf": float(i[4]), "box": i[5]} for i in r],
         })
     return out
 
@@ -200,6 +204,54 @@ def _trocr_lines(rgb, rows: List[Dict]) -> List[str]:
     return [t for t in out if len(re.sub(r"\W", "", t)) >= 2]
 
 
+def _crop(rgb, box):
+    h, w = rgb.shape[:2]
+    x0, y0, x1, y1 = box
+    pad = int(0.15 * (y1 - y0)) + 3
+    c = rgb[max(0, int(y0) - pad):min(h, int(y1) + pad), max(0, int(x0) - pad):min(w, int(x1) + pad)]
+    return Image.fromarray(c) if c.size else None
+
+
+def _trocr_read(crops) -> List[str]:
+    out: List[str] = []
+    started = time.time()
+    dev = next(ocr.trocr_model.parameters()).device
+    for i in range(0, len(crops), TROCR_BATCH):
+        if time.time() - started > TROCR_BUDGET_S:
+            log.info("TrOCR budget hit after %d/%d crops", len(out), len(crops))
+            break
+        try:
+            with torch.no_grad():
+                pv = ocr.image_processor(images=crops[i:i + TROCR_BATCH], return_tensors="pt").pixel_values.to(dev)
+                ids = ocr.trocr_model.generate(pv, max_new_tokens=24, num_beams=1)
+            out.extend(t.strip() for t in ocr.tokenizer.batch_decode(ids, skip_special_tokens=True))
+        except Exception as e:  # never let the handwriting pass break a scan
+            log.error("TrOCR batch failed: %s", e)
+            break
+    return out
+
+
+def _trocr_words(rgb, rows: List[Dict]) -> List[str]:
+    """Word mode (fine-tuned RxGuard TrOCR): read every unsure word separately, keep the
+    confident EasyOCR words, and rebuild each line so 'Tab <name> 40mg' context survives."""
+    jobs = []  # (row index, word index, crop)
+    for ri, r in enumerate(rows):
+        for wi, wd in enumerate(r["words"]):
+            x0, y0, x1, y1 = wd["box"]
+            if wd["conf"] < TROCR_SKIP_CONF and (x1 - x0) >= 12 and (y1 - y0) >= 8:
+                c = _crop(rgb, wd["box"])
+                if c is not None:
+                    jobs.append((ri, wi, c, wd["conf"]))
+    jobs = sorted(jobs, key=lambda j: j[3])[:TROCR_MAX_WORDS]
+    reads = _trocr_read([j[2] for j in jobs])
+    replaced = {(j[0], j[1]): t for j, t in zip(jobs, reads) if t}
+    lines = []
+    for ri, r in enumerate(rows):
+        if any((ri, wi) in replaced for wi in range(len(r["words"]))):
+            lines.append(" ".join(replaced.get((ri, wi), wd["text"]) for wi, wd in enumerate(r["words"])))
+    return [t for t in lines if len(re.sub(r"\W", "", t)) >= 2]
+
+
 def _run_ocr(path: str) -> Dict:
     """Mahi's OCR model: her preprocessing + EasyOCR reader, then (USE_TROCR=true)
     her TrOCR model reads each line again for handwriting.
@@ -219,10 +271,10 @@ def _run_ocr(path: str) -> Dict:
 
     best["handwritingLines"] = []
     if USE_TROCR and best["rows"]:
-        tr = _trocr_lines(rgb, best["rows"])
+        tr = _trocr_words(rgb, best["rows"]) if TROCR_UNIT == "word" else _trocr_lines(rgb, best["rows"])
         if tr:
             best["handwritingLines"] = tr
-            best["method"] += f" + TrOCR handwriting ({len(tr)} lines)"
+            best["method"] += f" + TrOCR handwriting ({len(tr)} lines, {TROCR_UNIT} mode)"
     return best
 
 
