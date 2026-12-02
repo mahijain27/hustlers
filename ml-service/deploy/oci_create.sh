@@ -11,26 +11,40 @@ IMG=$(oci compute image list -c $T --operating-system "Canonical Ubuntu" --opera
       --shape VM.Standard.A1.Flex --sort-by TIMECREATED --sort-order DESC --limit 1 --query 'data[0].id' --raw-output)
 echo "AD=$AD"; echo "IMAGE=$IMG"
 
-VCN=$(oci network vcn list -c $T --display-name rxguard-vcn --query 'data[0].id' --raw-output 2>/dev/null || true)
+# Every step finds-or-creates, so the script can be re-run safely
+VCN=$(oci network vcn list -c $T --display-name rxguard-vcn --lifecycle-state AVAILABLE --query 'data[0].id' --raw-output 2>/dev/null || true)
 if [ -z "$VCN" ] || [ "$VCN" = "null" ]; then
   VCN=$(oci network vcn create -c $T --cidr-blocks '["10.0.0.0/16"]' --display-name rxguard-vcn --dns-label rxguard \
         --wait-for-state AVAILABLE --query 'data.id' --raw-output)
+fi
+echo "VCN=$VCN"
+IGW=$(oci network internet-gateway list -c $T --vcn-id $VCN --query 'data[0].id' --raw-output 2>/dev/null || true)
+if [ -z "$IGW" ] || [ "$IGW" = "null" ]; then
   IGW=$(oci network internet-gateway create -c $T --vcn-id $VCN --is-enabled true --display-name rxguard-igw \
         --wait-for-state AVAILABLE --query 'data.id' --raw-output)
-  RT=$(oci network vcn get --vcn-id $VCN --query 'data."default-route-table-id"' --raw-output)
-  oci network route-table update --rt-id $RT --force \
-      --route-rules "[{\"destination\":\"0.0.0.0/0\",\"destinationType\":\"CIDR_BLOCK\",\"networkEntityId\":\"$IGW\"}]" >/dev/null
-  SL=$(oci network vcn get --vcn-id $VCN --query 'data."default-security-list-id"' --raw-output)
-  oci network security-list update --security-list-id $SL --force \
-      --egress-security-rules '[{"destination":"0.0.0.0/0","protocol":"all","isStateless":false}]' \
-      --ingress-security-rules '[{"source":"0.0.0.0/0","protocol":"6","isStateless":false,"tcpOptions":{"destinationPortRange":{"min":22,"max":22}}},
-                                 {"source":"0.0.0.0/0","protocol":"6","isStateless":false,"tcpOptions":{"destinationPortRange":{"min":7860,"max":7860}}}]' >/dev/null
+fi
+echo "IGW=$IGW"
+RT=$(oci network vcn get --vcn-id $VCN --query 'data."default-route-table-id"' --raw-output)
+oci network route-table update --rt-id $RT --force \
+    --route-rules "[{\"destination\":\"0.0.0.0/0\",\"destinationType\":\"CIDR_BLOCK\",\"networkEntityId\":\"$IGW\"}]" >/dev/null
+SL=$(oci network vcn get --vcn-id $VCN --query 'data."default-security-list-id"' --raw-output)
+oci network security-list update --security-list-id $SL --force \
+    --egress-security-rules '[{"destination":"0.0.0.0/0","protocol":"all","isStateless":false}]' \
+    --ingress-security-rules '[{"source":"0.0.0.0/0","protocol":"6","isStateless":false,"tcpOptions":{"destinationPortRange":{"min":22,"max":22}}},{"source":"0.0.0.0/0","protocol":"6","isStateless":false,"tcpOptions":{"destinationPortRange":{"min":7860,"max":7860}}}]' >/dev/null
+echo "routes + firewall (22, 7860) set"
+SUBX=$(oci network subnet list -c $T --vcn-id $VCN --query 'data[0].id' --raw-output 2>/dev/null || true)
+if [ -z "$SUBX" ] || [ "$SUBX" = "null" ]; then
   oci network subnet create -c $T --vcn-id $VCN --cidr-block 10.0.0.0/24 --display-name rxguard-subnet --dns-label sub \
       --wait-for-state AVAILABLE >/dev/null
 fi
 SUB=$(oci network subnet list -c $T --vcn-id $VCN --query 'data[0].id' --raw-output)
 echo "VCN ready"
 
+EXIST=$(oci compute instance list -c $T --display-name rxguard-ml --lifecycle-state RUNNING --query 'data[0].id' --raw-output 2>/dev/null || true)
+if [ -n "$EXIST" ] && [ "$EXIST" != "null" ]; then
+  IP=$(oci compute instance list-vnics --instance-id $EXIST --query 'data[0]."public-ip"' --raw-output)
+  echo "SERVER ALREADY EXISTS   PUBLIC_IP=$IP"; exit 0
+fi
 # Free ARM capacity is sometimes short: retry for a while
 for i in $(seq 1 20); do
   if oci compute instance launch -c $T --availability-domain "$AD" --display-name rxguard-ml \
