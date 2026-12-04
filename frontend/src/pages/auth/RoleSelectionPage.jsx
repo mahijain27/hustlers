@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -7,8 +8,38 @@ import Icon from '../../components/ui/Icon.jsx';
 import { ShieldPlus, ArrowRight, ScanLine, Pill, FileHeart, Stethoscope, Cross, User, Lock as LockIcon, Sparkles } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { PrescriptionAnimation, Capsule, EcgLine } from '../../components/rx/PrescriptionAnimation.jsx';
+import TextReveal from '../../components/landing/TextReveal.jsx';
+import LandingSections from '../../components/landing/LandingSections.jsx';
+import AmbientBackground from '../../motion/AmbientBackground.jsx';
+import { SmoothScroll, useLenis } from '../../motion/SmoothScroll.jsx';
+import useReducedMotion from '../../motion/useReducedMotion.js';
+import { EASE_OUT } from '../../motion/ease.js';
+import useScrollReveal from '../../motion/useScrollReveal.js';
 
-function RoleSelectionPage() {
+// Three.js only loads on the landing page, after first paint
+const HeroScene = lazy(() => import('../../components/landing/HeroScene.jsx'));
+
+const webglOk = () => {
+  try {
+    const c = document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+  } catch {
+    return false;
+  }
+};
+
+/** Scrolls to a section id through Lenis when it is running (smooth), natively otherwise. */
+function useScrollTo() {
+  const lenis = useLenis();
+  return (id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (lenis) lenis.scrollTo(el, { offset: -16, duration: 1.4 });
+    else el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+}
+
+function LandingPage() {
   const navigate = useNavigate();
   const { loginUserContext } = useAuth();
 
@@ -28,6 +59,26 @@ function RoleSelectionPage() {
     { id: 'doctor', label: 'Doctor', hint: 'Check interactions', Icon: Stethoscope, tile: 'bg-sky', ink: 'text-info' },
     { id: 'patient', label: 'Patient', hint: 'Track medicines', Icon: User, tile: 'bg-lilac', ink: 'text-[#6b54c9]' },
   ];
+  const reduced = useReducedMotion();
+  const scrollTo = useScrollTo();
+  const pageRef = useRef(null);
+  useScrollReveal(pageRef);
+  const [canWebgl, setCanWebgl] = useState(false);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    setCanWebgl(webglOk());
+    const mq = window.matchMedia('(max-width: 767px)');
+    const on = () => setCompact(mq.matches);
+    on();
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+  }, []);
+  const chooseRole = (id, register = true) => {
+    setRole(id);
+    setIsRegister(register);
+    setError('');
+    scrollTo('signin');
+  };
   const inputCls =
     'w-full px-4 py-3.5 rounded-2xl border border-border bg-surface text-foreground placeholder:text-muted/60 focus:outline-none focus:border-primary/60 focus:ring-4 focus:ring-primary/15 transition-all';
 
@@ -64,84 +115,121 @@ function RoleSelectionPage() {
     }
   };
 
-  return (
-    <div className="rx-canvas min-h-screen font-display text-foreground flex flex-col lg:flex-row lg:p-4 gap-4">
-      {/* ================= Left: editorial brand panel ================= */}
-      <section className="relative overflow-hidden lg:w-[54%] lg:rounded-[40px] bg-ink text-white rx-grain flex flex-col p-8 sm:p-12 lg:px-14 lg:py-11 min-h-[560px] lg:min-h-[calc(100vh-2rem)]">
-        <div className="absolute inset-0 rx-dots opacity-60" />
-        <div className="absolute -top-40 -right-32 w-[30rem] h-[30rem] rounded-full bg-primary/50 blur-[120px]" />
-        <div className="absolute -bottom-48 -left-24 w-[26rem] h-[26rem] rounded-full bg-accent/15 blur-[120px]" />
+  const rise = (d) => (reduced ? {} : { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, transition: { duration: 1, ease: EASE_OUT, delay: d } });
 
-        {/* Brand */}
-        <div className="relative z-10 flex items-center justify-between rx-rise">
-          <div className="flex items-center gap-3">
+  return (
+    <div ref={pageRef} className="relative isolate min-h-screen font-display text-foreground">
+      <AmbientBackground />
+
+      {/* ================= Hero (3D) ================= */}
+      <header className="relative overflow-hidden bg-ink text-white rx-grain lg:m-4 lg:rounded-[40px] min-h-[100svh] lg:min-h-[calc(100svh-2rem)] flex flex-col">
+        <div className="absolute inset-0 rx-dots opacity-50" />
+        <div className="absolute -top-48 -right-40 w-[36rem] h-[36rem] rounded-full bg-primary/50 blur-[130px]" />
+        <div className="absolute -bottom-56 -left-32 w-[30rem] h-[30rem] rounded-full bg-accent/15 blur-[130px]" />
+
+        {/* 3D scene */}
+        <div className="absolute inset-x-0 bottom-0 top-[56%] sm:top-[48%] lg:inset-0 lg:left-[38%] lg:top-0">
+          {canWebgl ? (
+            <Suspense fallback={null}>
+              <HeroScene reduced={reduced} compact={compact} className="w-full h-full" />
+            </Suspense>
+          ) : (
+            <div className="hidden md:flex h-full items-center justify-center">
+              <div className="relative w-64 rx-float" style={{ '--r': '3deg' }}>
+                <Capsule className="absolute -top-9 -left-12 z-10 scale-[.6] rotate-[-28deg]" />
+                <PrescriptionAnimation />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Nav */}
+        <nav className="relative z-10 flex items-center justify-between px-6 sm:px-10 lg:px-14 pt-7">
+          <motion.div className="flex items-center gap-3" {...rise(0)}>
             <div className="w-11 h-11 rounded-2xl bg-accent text-ink flex items-center justify-center">
               <ShieldPlus size={22} strokeWidth={2.2} />
             </div>
             <span className="text-xl font-extrabold tracking-tight">
               RxGuard<span className="font-serif-italic text-accent text-2xl"> ai</span>
             </span>
-          </div>
-          <span className="hidden sm:inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/70">
-            <span className="w-1.5 h-1.5 rounded-full bg-accent rx-ping" /> All systems normal
-          </span>
-        </div>
+          </motion.div>
+          <motion.div className="flex items-center gap-1 sm:gap-2" {...rise(0.05)}>
+            {[['How it works', 'how'], ['Features', 'features'], ['Portals', 'portals']].map(([l, id]) => (
+              <button key={id} type="button" onClick={() => scrollTo(id)} className="hidden md:inline-flex rounded-full px-4 py-2 text-sm text-white/70 hover:text-white hover:bg-white/10 transition-colors">
+                {l}
+              </button>
+            ))}
+            <button type="button" onClick={() => { setIsRegister(false); scrollTo('signin'); }} className="rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-5 py-2 text-sm font-semibold transition-colors">
+              Sign in
+            </button>
+          </motion.div>
+        </nav>
 
         {/* Headline */}
-        <div className="relative z-10 mt-10 lg:mt-10 max-w-xl rx-rise" style={{ animationDelay: '.08s' }}>
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
+        <div data-hero-copy className="relative z-10 flex-1 flex flex-col justify-center px-6 sm:px-10 lg:px-14 pt-10 pb-[40svh] sm:pb-[46svh] lg:pb-16 max-w-3xl pointer-events-none">
+          <motion.span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent" {...rise(0.1)}>
             <Sparkles size={13} /> Prescription safety, reimagined
-          </span>
-          <h1 className="mt-6 font-serif text-[3.2rem] sm:text-[4.2rem] xl:text-[4.6rem] leading-[0.95] tracking-tight">
-            Every prescription,
-            <br />
-            <span className="font-serif-italic text-accent">read with care.</span>
-          </h1>
-          <p className="mt-6 text-base sm:text-lg text-white/65 max-w-md leading-relaxed">
+          </motion.span>
+          <TextReveal
+            reduced={reduced}
+            className="mt-6 font-serif text-[3.1rem] sm:text-[4.4rem] xl:text-[5.4rem] leading-[0.95] tracking-tight"
+            lines={[{ text: 'Every prescription,' }, { text: 'read with care.', className: 'font-serif-italic text-accent' }]}
+          />
+          <motion.p className="mt-7 text-base sm:text-lg text-white/65 max-w-md leading-relaxed" {...rise(0.55)}>
             RxGuard reads handwritten prescriptions, verifies every medicine and flags risky drug
             combinations — before they reach the patient.
-          </p>
+          </motion.p>
+          <motion.div className="mt-9 flex flex-wrap gap-3 pointer-events-auto" {...rise(0.7)}>
+            <button type="button" onClick={() => chooseRole(role, true)} className="group flex items-center gap-3 bg-accent text-ink font-semibold pl-6 pr-2 py-2 rounded-full transition-transform hover:-translate-y-0.5">
+              Get started
+              <span className="w-9 h-9 rounded-full bg-ink text-accent flex items-center justify-center transition-transform group-hover:translate-x-0.5">
+                <ArrowRight size={17} />
+              </span>
+            </button>
+            <button type="button" onClick={() => scrollTo('how')} className="rounded-full border border-white/20 bg-ink/40 backdrop-blur-sm hover:bg-white/10 px-6 py-3 font-semibold text-white/85 transition-colors">
+              See how it works
+            </button>
+          </motion.div>
         </div>
 
-        {/* Bento of features + floating scan card */}
-        <div className="relative z-10 mt-7 grid grid-cols-1 md:grid-cols-[1fr_auto] gap-5 items-end">
-          <div className="grid grid-cols-3 gap-3 rx-rise" style={{ animationDelay: '.16s' }}>
-            {[
-              { I: ScanLine, t: 'OCR scanning', s: 'Handwriting to text', c: 'bg-mint text-ink' },
-              { I: Pill, t: 'Interaction check', s: '5 AI models', c: 'bg-accent text-ink' },
-              { I: FileHeart, t: 'FHIR ready', s: 'R4 records', c: 'bg-lilac text-ink' },
-            ].map(({ I, t, s, c }) => (
-              <div key={t} className={`rounded-3xl p-4 ${c}`}>
-                <div className="w-9 h-9 rounded-2xl bg-white/70 flex items-center justify-center">
-                  <I size={18} />
-                </div>
-                <p className="mt-5 text-sm font-bold leading-tight">{t}</p>
-                <p className="text-[11px] opacity-60 mt-0.5">{s}</p>
-              </div>
+        <div className="relative z-10 px-6 sm:px-10 lg:px-14 pb-8 flex items-end justify-between gap-6">
+          <div className="flex items-center gap-8 text-white/60 text-xs">
+            {[['< 6s', 'per prescription'], ['5', 'AI models'], ['FHIR R4', 'compatible']].map(([n, l], i) => (
+              <motion.div key={l} {...rise(0.85 + i * 0.08)}>
+                <p className="font-serif text-3xl text-white leading-none">{n}</p>
+                <p className="mt-1">{l}</p>
+              </motion.div>
             ))}
           </div>
+          <button type="button" onClick={() => scrollTo('how')} className="hidden sm:flex flex-col items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-white/50 hover:text-white/80" aria-label="Scroll down">
+            Scroll
+            <span className="w-px h-10 bg-gradient-to-b from-white/60 to-transparent rx-scroll-cue" />
+          </button>
+        </div>
+      </header>
 
-          {/* Animated prescription: handwriting → scan → verify */}
-          <div className="hidden md:block relative w-60 rx-float" style={{ '--r': '3deg' }}>
-            <Capsule className="absolute -top-9 -left-12 z-10 scale-[.6] rotate-[-28deg]" />
-            <PrescriptionAnimation />
+      <LandingSections onChooseRole={chooseRole} />
+
+      {/* ================= Sign in ================= */}
+      <section id="signin" data-section className="relative flex flex-col lg:flex-row lg:p-4 gap-4 scroll-mt-4">
+        <div className="relative overflow-hidden lg:w-[46%] lg:rounded-[40px] bg-ink text-white rx-grain p-8 sm:p-12 lg:px-14 lg:py-12 flex flex-col justify-between min-h-[420px]">
+          <div className="absolute inset-0 rx-dots opacity-50" />
+          <div className="absolute -top-40 -right-32 w-[28rem] h-[28rem] rounded-full bg-primary/50 blur-[120px]" />
+          <div className="relative z-10 max-w-md">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">One account, three portals</span>
+            <h3 className="mt-4 font-serif text-[2.6rem] leading-[1]">Pharmacists, doctors and patients — <span className="font-serif-italic text-accent">on the same page.</span></h3>
           </div>
-        </div>
-
-        <EcgLine className="relative z-10 mt-5 w-full h-8 opacity-90" />
-
-        <div className="relative z-10 mt-auto pt-4 flex items-center gap-8 text-white/60 text-xs">
-          {[['< 6s', 'per prescription'], ['5', 'AI models'], ['FHIR R4', 'compatible']].map(([n, l]) => (
-            <div key={l}>
-              <p className="font-serif text-3xl text-white leading-none">{n}</p>
-              <p className="mt-1">{l}</p>
+          <div className="relative z-10 mt-10 flex items-end justify-between gap-6">
+            <div className="relative w-56 rx-float" style={{ '--r': '3deg' }}>
+              <Capsule className="absolute -top-9 -left-12 z-10 scale-[.6] rotate-[-28deg]" />
+              <PrescriptionAnimation />
             </div>
-          ))}
+          </div>
+          <EcgLine className="relative z-10 mt-6 w-full h-8 opacity-90" />
         </div>
-      </section>
 
       {/* ================= Right: auth ================= */}
-      <section className="lg:flex-1 flex items-center justify-center px-5 py-12 sm:px-10">
+      <div className="lg:flex-1 flex items-center justify-center px-5 py-12 sm:px-10">
         <div className="w-full max-w-[440px] rx-rise" style={{ animationDelay: '.1s' }}>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
             {isRegister ? 'Get started' : 'Welcome back'}
@@ -282,8 +370,24 @@ function RoleSelectionPage() {
             <LockIcon size={12} /> Encrypted · Role-based secure access
           </p>
         </div>
+      </div>
       </section>
+
+      <footer className="px-6 sm:px-10 lg:px-14 py-10 text-xs text-muted flex flex-wrap items-center justify-between gap-3">
+        <span>© {new Date().getFullYear()} RxGuard ai · A decision-support tool — a pharmacist or doctor always has the final say.</span>
+        <button type="button" onClick={() => scrollTo('top')} className="hover:text-foreground">Back to top ↑</button>
+      </footer>
     </div>
+  );
+}
+
+/** Landing + sign in, with smooth scrolling for the whole page. */
+function RoleSelectionPage() {
+  return (
+    <SmoothScroll>
+      <span id="top" />
+      <LandingPage />
+    </SmoothScroll>
   );
 }
 

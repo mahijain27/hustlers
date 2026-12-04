@@ -1,5 +1,6 @@
 import React from 'react';
 import Icon from './Icon.jsx';
+import TiltCard from '../../motion/TiltCard.jsx';
 
 const tones = {
   danger: { wrap: 'bg-peach/70', dot: 'bg-danger', icon: 'text-danger', name: 'warning' },
@@ -11,7 +12,7 @@ function AlertCard({ tone = 'danger', title, subtitle, patient, actionLabel, onA
   const t = tones[tone] ?? tones.primary;
 
   return (
-    <div className={`p-4 rounded-2xl ${t.wrap}`}>
+    <TiltCard max={3} className={`relative p-4 rounded-2xl ${t.wrap}`}>
       <div className="flex items-start gap-3">
         <span className={`mt-0.5 w-8 h-8 rounded-xl bg-white/80 dark:bg-white/10 flex items-center justify-center shrink-0 ${t.icon}`}>
           <Icon name={t.name} size={16} />
@@ -29,7 +30,7 @@ function AlertCard({ tone = 'danger', title, subtitle, patient, actionLabel, onA
           ) : null}
         </div>
       </div>
-    </div>
+    </TiltCard>
   );
 }
 

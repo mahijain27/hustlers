@@ -1,5 +1,6 @@
 import React from 'react';
 import Icon from './Icon.jsx';
+import TiltCard from '../../motion/TiltCard.jsx';
 
 // Pastel bento tiles — each tone gets its own soft wash and ink-coloured icon chip.
 const toneStyles = {
@@ -15,7 +16,7 @@ function StatCard({ icon, label, value, chipLabel, tone = 'primary', className =
   const s = toneStyles[tone] ?? toneStyles.primary;
 
   return (
-    <div className={`group relative overflow-hidden rounded-3xl ${s.tile} p-5 transition-transform duration-300 hover:-translate-y-1 ${className}`}>
+    <TiltCard max={5} className={`group relative overflow-hidden rounded-3xl ${s.tile} p-5 ${className}`}>
       <svg className="absolute -right-6 -bottom-8 w-36 h-36 text-white/50 dark:text-white/5" viewBox="0 0 100 100" aria-hidden="true">
         <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" strokeWidth="1.2" />
         <circle cx="50" cy="50" r="32" fill="none" stroke="currentColor" strokeWidth="1.2" />
@@ -32,7 +33,7 @@ function StatCard({ icon, label, value, chipLabel, tone = 'primary', className =
       </div>
       <p className="relative mt-7 text-[13px] font-medium text-foreground/60">{label}</p>
       <h3 className="relative font-serif text-[2.6rem] leading-none mt-1 text-foreground">{value}</h3>
-    </div>
+    </TiltCard>
   );
 }
 

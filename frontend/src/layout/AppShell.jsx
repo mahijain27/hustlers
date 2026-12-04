@@ -1,5 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { SmoothScroll } from '../motion/SmoothScroll.jsx';
+import PageTransition from '../motion/PageTransition.jsx';
+import AmbientBackground from '../motion/AmbientBackground.jsx';
 import { Menu, X, ShieldPlus, Sparkles } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -17,6 +20,7 @@ function AppShell({ portal, nav, searchPlaceholder = 'Search…', tip, settingsP
   const { theme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const mainRef = useRef(null);
 
   const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Guest';
   const initials = name.split(' ').map((s) => s[0]).join('').slice(0, 2).toUpperCase();
@@ -93,7 +97,8 @@ function AppShell({ portal, nav, searchPlaceholder = 'Search…', tip, settingsP
   );
 
   return (
-    <div className="rx-canvas flex h-screen overflow-hidden font-display text-foreground">
+    <div className="relative isolate flex h-screen overflow-hidden font-display text-foreground">
+      <AmbientBackground density={0.6} />
       <aside className="hidden lg:block w-[264px] shrink-0 p-4 pr-0">{sidebar}</aside>
 
       {open && (
@@ -142,9 +147,13 @@ function AppShell({ portal, nav, searchPlaceholder = 'Search…', tip, settingsP
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-7xl px-4 lg:px-8 py-6 lg:py-8 rx-rise">
-            <Outlet />
+        <main ref={mainRef} className="flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-7xl px-4 lg:px-8 py-6 lg:py-8">
+            <SmoothScroll wrapperRef={mainRef}>
+              <PageTransition>
+                <Outlet />
+              </PageTransition>
+            </SmoothScroll>
           </div>
         </main>
       </div>

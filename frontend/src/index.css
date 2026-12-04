@@ -121,6 +121,63 @@ html.dark .rx-glass { background: rgb(19 34 33 / .72); }
   .rx-rise, .rx-float, .rx-ping, .rx-scan-line { animation: none !important; }
 }
 
+/* ---------- Ambient gradient mesh (behind everything) ---------- */
+.rx-mesh {
+  background:
+    radial-gradient(42rem 30rem at 92% -6%, rgb(var(--color-mint) / .95), transparent 62%),
+    radial-gradient(36rem 26rem at -8% 108%, rgb(var(--color-lilac) / .75), transparent 60%),
+    rgb(var(--color-background-light));
+}
+.rx-mesh::before, .rx-mesh::after {
+  content: ''; position: absolute; border-radius: 9999px; will-change: transform;
+}
+.rx-mesh::before {
+  width: 38rem; height: 38rem; left: 55%; top: 35%;
+  background: radial-gradient(circle, rgb(var(--color-sky) / .9), transparent 65%);
+  animation: rx-drift-a 26s cubic-bezier(.45,.05,.55,.95) infinite alternate;
+}
+.rx-mesh::after {
+  width: 30rem; height: 30rem; left: 8%; top: 12%;
+  background: radial-gradient(circle, rgb(var(--color-accent) / .22), transparent 65%);
+  animation: rx-drift-b 32s cubic-bezier(.45,.05,.55,.95) infinite alternate;
+}
+html.dark .rx-mesh {
+  background:
+    radial-gradient(42rem 30rem at 92% -6%, rgb(31 111 92 / .3), transparent 62%),
+    radial-gradient(36rem 26rem at -8% 108%, rgb(80 60 140 / .2), transparent 60%),
+    rgb(var(--color-background-dark));
+}
+html.dark .rx-mesh::before { background: radial-gradient(circle, rgb(59 118 220 / .16), transparent 65%); }
+html.dark .rx-mesh::after { background: radial-gradient(circle, rgb(var(--color-accent) / .08), transparent 65%); }
+@keyframes rx-drift-a { from { transform: translate(0, 0) scale(1) } to { transform: translate(-18%, -14%) scale(1.15) } }
+@keyframes rx-drift-b { from { transform: translate(0, 0) scale(1.1) } to { transform: translate(22%, 18%) scale(.92) } }
+@media (prefers-reduced-motion: reduce) { .rx-mesh::before, .rx-mesh::after { animation: none; } }
+
+@keyframes rx-cue { 0% { transform: scaleY(0); transform-origin: top } 45% { transform: scaleY(1); transform-origin: top } 55% { transform: scaleY(1); transform-origin: bottom } 100% { transform: scaleY(0); transform-origin: bottom } }
+.rx-scroll-cue { animation: rx-cue 2.4s cubic-bezier(.65,0,.35,1) infinite; }
+@media (prefers-reduced-motion: reduce) { .rx-scroll-cue { animation: none; } }
+
+/* ---------- 3D tilt cards (see motion/tilt.js) ---------- */
+.rx-tilt {
+  --rx: 0deg; --ry: 0deg; --gx: 50%; --gy: 50%;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translate3d(0, 0, 0);
+  transform-style: preserve-3d;
+  transition: transform .7s cubic-bezier(.16,1,.3,1), box-shadow .7s cubic-bezier(.16,1,.3,1);
+  will-change: transform;
+}
+.rx-tilt.is-tilting {
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translate3d(0, -4px, 0);
+  transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .5s cubic-bezier(.16,1,.3,1);
+  box-shadow: 0 24px 48px -20px rgb(14 42 39 / .28), 0 8px 16px -10px rgb(14 42 39 / .18);
+}
+.rx-tilt::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(420px circle at var(--gx) var(--gy), rgb(255 255 255 / .38), transparent 45%);
+  opacity: 0; transition: opacity .5s cubic-bezier(.16,1,.3,1); mix-blend-mode: soft-light;
+}
+.rx-tilt.is-tilting::after { opacity: 1; }
+html.dark .rx-tilt.is-tilting { box-shadow: 0 24px 48px -20px rgb(0 0 0 / .6); }
+
 /* ---------- Scrollbar ---------- */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb {

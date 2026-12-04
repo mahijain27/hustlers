@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import { ROUTES } from './constants/routes.js';
 import RoleGuard from './routing/RoleGuard.jsx';
 import NotFoundPage from './pages/shared/NotFound.jsx';
+import RouteCurtain from './motion/RouteCurtain.jsx';
 
 import RoleSelectionPage from './pages/auth/RoleSelectionPage.jsx';
 import PharmacistDashboardPage from './pages/pharmacist/DashboardPage.jsx';
@@ -28,6 +29,7 @@ function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
+        <RouteCurtain />
         <Routes>
           {/* Public / auth */}
           <Route path={ROUTES.ROOT} element={<RoleSelectionPage />} />
