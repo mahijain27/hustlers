@@ -46,15 +46,17 @@ if [ -n "$EXIST" ] && [ "$EXIST" != "null" ]; then
   echo "SERVER ALREADY EXISTS   PUBLIC_IP=$IP"; exit 0
 fi
 # Free ARM capacity is sometimes short: retry for a while
-for i in $(seq 1 20); do
+for i in $(seq 1 40); do
+  # alternate between 2 OCPU/12 GB and 1 OCPU/6 GB (both inside the Always Free limit)
+  if [ $((i % 2)) -eq 1 ]; then CFG='{"ocpus":2,"memoryInGBs":12}'; else CFG='{"ocpus":1,"memoryInGBs":6}'; fi
   if oci compute instance launch -c $T --availability-domain "$AD" --display-name rxguard-ml \
-      --shape VM.Standard.A1.Flex --shape-config '{"ocpus":2,"memoryInGBs":12}' \
+      --shape VM.Standard.A1.Flex --shape-config "$CFG" \
       --image-id $IMG --subnet-id $SUB --assign-public-ip true --boot-volume-size-in-gbs 50 \
       --ssh-authorized-keys-file ~/.ssh/id_rsa.pub --user-data-file ~/rxguard_cloud_init.sh \
       --wait-for-state RUNNING > ~/rxguard_instance.json 2> ~/rxguard_err.txt; then
     break
   fi
-  echo "attempt $i failed: $(grep -o '"message": "[^"]*' ~/rxguard_err.txt | head -1)"; sleep 60
+  echo "attempt $i ($CFG) failed: $(grep -o '"message": "[^"]*' ~/rxguard_err.txt | head -1)"; sleep 45
 done
 ID=$(python3 -c "import json;print(json.load(open('$HOME/rxguard_instance.json'))['data']['id'])")
 IP=$(oci compute instance list-vnics --instance-id $ID --query 'data[0]."public-ip"' --raw-output)
